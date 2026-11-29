@@ -125,6 +125,8 @@
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
+  const PRODUCTION_CARD_URL = 'https://meetqr-omega.vercel.app/card.html';
+
   function buildHttpsCardUrl(data) {
     const compact = JSON.stringify({
       id: data.uid,
@@ -134,7 +136,10 @@
       l: data.linkedin,
     });
     const encoded = encodeBase64Url(compact);
-    const cardBase = new URL('card.html', window.location.href).href.split('#')[0].split('?')[0];
+    const cardBase =
+      window.location.protocol === 'https:'
+        ? new URL('card.html', window.location.href).href.split('#')[0].split('?')[0]
+        : PRODUCTION_CARD_URL;
     return `${cardBase}#d=${encoded}`;
   }
 
