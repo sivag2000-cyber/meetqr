@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeetQR — Meeting Contact QR Code Generator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header no-print">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">QR</div>
+        <div>
+          <h1>MeetQR</h1>
+          <p class="subtitle">Instant, scannable contact QR code for meetings</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-sample" class="btn btn-ghost">Load Sample</button>
+        <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- Left: Input Form -->
+      <section class="panel form-panel no-print" aria-labelledby="form-heading">
+        <h2 id="form-heading">Contact Details</h2>
+        <p class="panel-desc">Enter your details below to generate a unique QR code that attendees can scan to save your contact instantly.</p>
+
+        <form id="contact-form" novalidate>
+          <div class="field">
+            <label for="input-name">1. Name of the Individual <span class="req">*</span></label>
+            <input
+              type="text"
+              id="input-name"
+              name="name"
+              placeholder="e.g. Aarav Sharma"
+              autocomplete="name"
+              required
+            />
+            <span class="field-error" id="err-name"></span>
+          </div>
+
+          <div class="field">
+            <label for="input-mobile">2. Mobile Number <span class="req">*</span></label>
+            <input
+              type="tel"
+              id="input-mobile"
+              name="mobile"
+              placeholder="e.g. +91 98765 43210"
+              autocomplete="tel"
+              required
+            />
+            <span class="field-hint">Include country code (e.g. +91) for international meetings.</span>
+            <span class="field-error" id="err-mobile"></span>
+          </div>
+
+          <div class="field">
+            <label for="input-whatsapp">3. WhatsApp Name <span class="req">*</span></label>
+            <input
+              type="text"
+              id="input-whatsapp"
+              name="whatsapp"
+              placeholder="e.g. Aarav S."
+              required
+            />
+            <span class="field-error" id="err-whatsapp"></span>
+          </div>
+
+          <div class="field">
+            <label for="input-linkedin">4. LinkedIn Profile Link <span class="req">*</span></label>
+            <input
+              type="url"
+              id="input-linkedin"
+              name="linkedin"
+              placeholder="e.g. https://www.linkedin.com/in/aarav-sharma"
+              required
+            />
+            <span class="field-error" id="err-linkedin"></span>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="select-format">QR Encoding Format</label>
+              <select id="select-format" name="format">
+                <option value="vcard" selected>vCard 3.0 (Offline Contacts — No Server)</option>
+                <option value="mecard">MECARD (Compact Offline Contacts)</option>
+                <option value="https">Shareable HTTPS Card (For Hosted Sites)</option>
+                <option value="url">LinkedIn URL Only</option>
+                <option value="text">Plain Text Card</option>
+                <option value="json">JSON Payload</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="input-uid">Unique QR ID</label>
+              <div class="uid-row">
+                <input type="text" id="input-uid" readonly aria-label="Unique QR ID" />
+                <button type="button" id="btn-regen-uid" class="btn btn-secondary" title="Generate new unique ID">New ID</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Generate Unique QR Code</button>
+            <button type="button" id="btn-save-profile" class="btn btn-secondary">Save Profile</button>
+          </div>
+        </form>
+
+        <div class="saved-section" id="saved-section" hidden>
+          <h3>Saved Profiles</h3>
+          <ul id="saved-list" class="saved-list"></ul>
+        </div>
+      </section>
+
+      <!-- Right: QR Code & Meeting Badge Preview -->
+      <section class="panel preview-panel" aria-labelledby="preview-heading">
+        <div class="preview-header no-print">
+          <h2 id="preview-heading">Shareable Meeting QR</h2>
+          <span class="badge" id="status-badge">Ready</span>
+        </div>
+
+        <div class="meeting-card" id="meeting-card">
+          <div class="card-top">
+            <span class="card-pill" id="card-uid-pill">ID: —</span>
+            <span class="card-format" id="card-format-pill">vCard 3.0</span>
+          </div>
+
+          <div class="qr-frame" id="qr-frame">
+            <canvas id="qr-canvas" width="340" height="340" aria-label="Generated Contact QR Code"></canvas>
+            <div class="qr-placeholder" id="qr-placeholder">
+              Fill in the 4 fields to generate your unique QR code
+            </div>
+          </div>
+
+          <div class="card-details">
+            <h3 id="card-name">Your Name</h3>
+            <ul class="card-meta">
+              <li>
+                <span class="meta-label">Mobile</span>
+                <span class="meta-val" id="card-mobile">—</span>
+              </li>
+              <li>
+                <span class="meta-label">WhatsApp</span>
+                <span class="meta-val" id="card-whatsapp">—</span>
+              </li>
+              <li>
+                <span class="meta-label">LinkedIn</span>
+                <span class="meta-val meta-link" id="card-linkedin">—</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="export-actions no-print">
+          <button type="button" id="btn-dl-png" class="btn btn-secondary" disabled>Download PNG</button>
+          <button type="button" id="btn-dl-svg" class="btn btn-secondary" disabled>Download SVG</button>
+          <button type="button" id="btn-dl-vcf" class="btn btn-secondary" disabled>Download .vcf</button>
+          <button type="button" id="btn-copy" class="btn btn-secondary" disabled>Copy Payload</button>
+          <button type="button" id="btn-print" class="btn btn-ghost" disabled>Print Badge</button>
+        </div>
+
+        <details class="payload-details no-print">
+          <summary>Inspect Encoded QR Payload</summary>
+          <pre id="payload-preview" class="payload-pre">—</pre>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="qr.js?v=4"></script>
+  <script src="app.js?v=4"></script>
+</body>
+</html>

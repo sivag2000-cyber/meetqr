@@ -1,0 +1,486 @@
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'meetqr_saved_profiles_v1';
+
+  const els = {
+    form: document.getElementById('contact-form'),
+    name: document.getElementById('input-name'),
+    mobile: document.getElementById('input-mobile'),
+    whatsapp: document.getElementById('input-whatsapp'),
+    linkedin: document.getElementById('input-linkedin'),
+    format: document.getElementById('select-format'),
+    uid: document.getElementById('input-uid'),
+    regenUid: document.getElementById('btn-regen-uid'),
+    btnSample: document.getElementById('btn-sample'),
+    btnClear: document.getElementById('btn-clear'),
+    btnSaveProfile: document.getElementById('btn-save-profile'),
+    savedSection: document.getElementById('saved-section'),
+    savedList: document.getElementById('saved-list'),
+    qrFrame: document.getElementById('qr-frame'),
+    qrCanvas: document.getElementById('qr-canvas'),
+    statusBadge: document.getElementById('status-badge'),
+    cardUidPill: document.getElementById('card-uid-pill'),
+    cardFormatPill: document.getElementById('card-format-pill'),
+    cardName: document.getElementById('card-name'),
+    cardMobile: document.getElementById('card-mobile'),
+    cardWhatsapp: document.getElementById('card-whatsapp'),
+    cardLinkedin: document.getElementById('card-linkedin'),
+    payloadPreview: document.getElementById('payload-preview'),
+    btnDlPng: document.getElementById('btn-dl-png'),
+    btnDlSvg: document.getElementById('btn-dl-svg'),
+    btnDlVcf: document.getElementById('btn-dl-vcf'),
+    btnCopy: document.getElementById('btn-copy'),
+    btnPrint: document.getElementById('btn-print'),
+    toast: document.getElementById('toast'),
+    errName: document.getElementById('err-name'),
+    errMobile: document.getElementById('err-mobile'),
+    errWhatsapp: document.getElementById('err-whatsapp'),
+    errLinkedin: document.getElementById('err-linkedin'),
+  };
+
+  let currentPayload = '';
+  let currentVCard = '';
+  let toastTimer = null;
+
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      els.toast.hidden = true;
+    }, 2400);
+  }
+
+  function generateUniqueId() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    if (window.crypto && window.crypto.getRandomValues) {
+      const arr = new Uint8Array(8);
+      window.crypto.getRandomValues(arr);
+      for (let i = 0; i < arr.length; i++) {
+        code += chars[arr[i] % chars.length];
+      }
+    } else {
+      for (let i = 0; i < 8; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+    }
+    return `MEET-${code.slice(0, 4)}-${code.slice(4)}`;
+  }
+
+  function normalizeLinkedIn(url) {
+    const trimmed = url.trim();
+    if (!trimmed) return '';
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return `https://${trimmed}`;
+  }
+
+  function escapeVCard(val) {
+    return String(val)
+      .replace(/\\/g, '\\\\')
+      .replace(/\n/g, '\\n')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,');
+  }
+
+  function buildVCard(data) {
+    const parts = data.name.trim().split(/\s+/);
+    const firstName = parts[0] || '';
+    const lastName = parts.length > 1 ? parts.slice(1).join(' ') : '';
+    const cleanPhone = data.mobile.replace(/[^\d+]/g, '');
+
+    return [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      `FN:${escapeVCard(data.name)}`,
+      `N:${escapeVCard(lastName)};${escapeVCard(firstName)};;;`,
+      `TEL;TYPE=CELL:${cleanPhone || data.mobile.trim()}`,
+      `URL:${data.linkedin}`,
+      `NOTE:${escapeVCard(`WhatsApp: ${data.whatsapp} | ID: ${data.uid}`)}`,
+      'END:VCARD',
+    ].join('\r\n');
+  }
+
+  function escapeMeCard(val) {
+    return String(val).replace(/([\\;,])/g, '\\$1');
+  }
+
+  function buildMeCard(data) {
+    const cleanPhone = data.mobile.replace(/[^\d+]/g, '');
+    return (
+      `MECARD:N:${escapeMeCard(data.name)};` +
+      `TEL:${cleanPhone || data.mobile.trim()};` +
+      `URL:${data.linkedin};` +
+      `NOTE:${escapeMeCard(`WhatsApp ${data.whatsapp} (${data.uid})`)};;`
+    );
+  }
+
+  function encodeBase64Url(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function buildHttpsCardUrl(data) {
+    const compact = JSON.stringify({
+      id: data.uid,
+      n: data.name,
+      m: data.mobile,
+      w: data.whatsapp,
+      l: data.linkedin,
+    });
+    const encoded = encodeBase64Url(compact);
+    const cardBase = new URL('card.html', window.location.href).href.split('#')[0].split('?')[0];
+    return `${cardBase}#d=${encoded}`;
+  }
+
+  function buildPayload(data, format) {
+    if (format === 'https') {
+      return buildHttpsCardUrl(data);
+    }
+    if (format === 'url') {
+      return data.linkedin;
+    }
+    if (format === 'mecard') {
+      return buildMeCard(data);
+    }
+    if (format === 'text') {
+      return [
+        `Name: ${data.name}`,
+        `Mobile: ${data.mobile}`,
+        `WhatsApp Name: ${data.whatsapp}`,
+        `LinkedIn: ${data.linkedin}`,
+        `ID: ${data.uid}`,
+      ].join('\n');
+    }
+    if (format === 'json') {
+      return JSON.stringify(
+        {
+          id: data.uid,
+          name: data.name,
+          mobile: data.mobile,
+          whatsappName: data.whatsapp,
+          linkedin: data.linkedin,
+        },
+        null,
+        2
+      );
+    }
+    return buildVCard(data);
+  }
+
+  function validateForm(showErrors) {
+    const name = els.name.value.trim();
+    const mobile = els.mobile.value.trim();
+    const whatsapp = els.whatsapp.value.trim();
+    const linkedinRaw = els.linkedin.value.trim();
+    const linkedin = normalizeLinkedIn(linkedinRaw);
+
+    let valid = true;
+
+    if (!name) {
+      valid = false;
+      if (showErrors) els.errName.textContent = 'Please enter the individual\'s name.';
+    } else {
+      els.errName.textContent = '';
+    }
+
+    const digitCount = mobile.replace(/\D/g, '').length;
+    if (!mobile || digitCount < 7) {
+      valid = false;
+      if (showErrors) els.errMobile.textContent = 'Please enter a valid mobile number (at least 7 digits).';
+    } else {
+      els.errMobile.textContent = '';
+    }
+
+    if (!whatsapp) {
+      valid = false;
+      if (showErrors) els.errWhatsapp.textContent = 'Please enter the WhatsApp name.';
+    } else {
+      els.errWhatsapp.textContent = '';
+    }
+
+    let linkedinValid = false;
+    if (linkedin) {
+      try {
+        const parsed = new URL(linkedin);
+        linkedinValid = parsed.hostname.toLowerCase().includes('linkedin.com');
+      } catch (_) {
+        linkedinValid = false;
+      }
+    }
+    if (!linkedinValid) {
+      valid = false;
+      if (showErrors) {
+        els.errLinkedin.textContent = 'Please enter a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).';
+      }
+    } else {
+      els.errLinkedin.textContent = '';
+    }
+
+    return {
+      valid,
+      data: {
+        uid: els.uid.value,
+        name,
+        mobile,
+        whatsapp,
+        linkedin,
+      },
+    };
+  }
+
+  function setExportEnabled(enabled) {
+    els.btnDlPng.disabled = !enabled;
+    els.btnDlSvg.disabled = !enabled;
+    els.btnDlVcf.disabled = !enabled;
+    els.btnCopy.disabled = !enabled;
+    els.btnPrint.disabled = !enabled;
+  }
+
+  function updatePreview(showErrors) {
+    const { valid, data } = validateForm(showErrors);
+    const format = els.format.value;
+    const formatLabels = {
+      https: 'HTTPS Card',
+      vcard: 'vCard 3.0',
+      mecard: 'MECARD',
+      url: 'LinkedIn URL',
+      text: 'Plain Text',
+      json: 'JSON',
+    };
+
+    els.cardUidPill.textContent = `ID: ${data.uid}`;
+    els.cardFormatPill.textContent = formatLabels[format] || format;
+    els.cardName.textContent = data.name || 'Your Name';
+    els.cardMobile.textContent = data.mobile || '—';
+    els.cardWhatsapp.textContent = data.whatsapp || '—';
+    els.cardLinkedin.textContent = data.linkedin || '—';
+
+    if (!valid) {
+      els.qrFrame.classList.remove('has-qr');
+      els.statusBadge.textContent = 'Incomplete';
+      els.statusBadge.classList.remove('active');
+      els.payloadPreview.textContent = '—';
+      currentPayload = '';
+      currentVCard = '';
+      setExportEnabled(false);
+      return false;
+    }
+
+    currentVCard = buildVCard(data);
+    currentPayload = buildPayload(data, format);
+
+    try {
+      window.MeetQR.renderToCanvas(els.qrCanvas, currentPayload, {
+        size: 340,
+        margin: 4,
+        darkColor: '#000000',
+        lightColor: '#ffffff',
+      });
+      els.qrFrame.classList.add('has-qr');
+      els.statusBadge.textContent = 'QR Ready';
+      els.statusBadge.classList.add('active');
+      els.payloadPreview.textContent = currentPayload;
+      setExportEnabled(true);
+      return true;
+    } catch (err) {
+      els.qrFrame.classList.remove('has-qr');
+      els.statusBadge.textContent = 'Error';
+      els.statusBadge.classList.remove('active');
+      els.payloadPreview.textContent = err.message;
+      setExportEnabled(false);
+      return false;
+    }
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function safeSlug(name) {
+    return (name || 'contact')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'contact';
+  }
+
+  function loadSavedProfiles() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeSavedProfiles(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  function renderSavedProfiles() {
+    const profiles = loadSavedProfiles();
+    els.savedList.innerHTML = '';
+    if (!profiles.length) {
+      els.savedSection.hidden = true;
+      return;
+    }
+    els.savedSection.hidden = false;
+
+    profiles.forEach((p, idx) => {
+      const li = document.createElement('li');
+      li.className = 'saved-item';
+
+      const info = document.createElement('div');
+      info.className = 'saved-item-info';
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'saved-item-name';
+      nameEl.textContent = p.name;
+
+      const subEl = document.createElement('div');
+      subEl.className = 'saved-item-sub';
+      subEl.textContent = `${p.mobile} • WA: ${p.whatsapp} • ${p.uid}`;
+
+      info.appendChild(nameEl);
+      info.appendChild(subEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'saved-item-actions';
+
+      const loadBtn = document.createElement('button');
+      loadBtn.type = 'button';
+      loadBtn.className = 'btn btn-secondary';
+      loadBtn.textContent = 'Load';
+      loadBtn.addEventListener('click', () => {
+        els.name.value = p.name;
+        els.mobile.value = p.mobile;
+        els.whatsapp.value = p.whatsapp;
+        els.linkedin.value = p.linkedin;
+        els.uid.value = p.uid || generateUniqueId();
+        updatePreview(false);
+        showToast(`Loaded ${p.name}`);
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-ghost';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', () => {
+        const next = loadSavedProfiles().filter((_, i) => i !== idx);
+        writeSavedProfiles(next);
+        renderSavedProfiles();
+        showToast('Profile removed');
+      });
+
+      actions.appendChild(loadBtn);
+      actions.appendChild(delBtn);
+      li.appendChild(info);
+      li.appendChild(actions);
+      els.savedList.appendChild(li);
+    });
+  }
+
+  // Event listeners
+  els.form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (updatePreview(true)) {
+      showToast('Unique QR Code generated!');
+    }
+  });
+
+  [els.name, els.mobile, els.whatsapp, els.linkedin, els.format].forEach((input) => {
+    input.addEventListener('input', () => updatePreview(false));
+    input.addEventListener('change', () => updatePreview(false));
+  });
+
+  els.regenUid.addEventListener('click', () => {
+    els.uid.value = generateUniqueId();
+    updatePreview(false);
+    showToast('Generated new unique ID');
+  });
+
+  els.btnSample.addEventListener('click', () => {
+    els.name.value = 'Aarav Sharma';
+    els.mobile.value = '+91 98765 43210';
+    els.whatsapp.value = 'Aarav S.';
+    els.linkedin.value = 'https://www.linkedin.com/in/aarav-sharma';
+    els.uid.value = generateUniqueId();
+    updatePreview(true);
+    showToast('Sample profile loaded');
+  });
+
+  els.btnClear.addEventListener('click', () => {
+    els.form.reset();
+    els.uid.value = generateUniqueId();
+    els.errName.textContent = '';
+    els.errMobile.textContent = '';
+    els.errWhatsapp.textContent = '';
+    els.errLinkedin.textContent = '';
+    updatePreview(false);
+  });
+
+  els.btnSaveProfile.addEventListener('click', () => {
+    const { valid, data } = validateForm(true);
+    if (!valid) return;
+    const profiles = loadSavedProfiles().filter((p) => p.uid !== data.uid);
+    profiles.unshift(data);
+    writeSavedProfiles(profiles.slice(0, 10));
+    renderSavedProfiles();
+    showToast('Profile saved locally');
+  });
+
+  els.btnDlPng.addEventListener('click', () => {
+    if (!currentPayload) return;
+    els.qrCanvas.toBlob((blob) => {
+      if (blob) {
+        downloadFile(`${safeSlug(els.name.value)}-qr.png`, blob, 'image/png');
+      }
+    }, 'image/png');
+  });
+
+  els.btnDlSvg.addEventListener('click', () => {
+    if (!currentPayload) return;
+    const svg = window.MeetQR.renderToSVG(currentPayload, { margin: 4 });
+    downloadFile(`${safeSlug(els.name.value)}-qr.svg`, svg, 'image/svg+xml;charset=utf-8');
+  });
+
+  els.btnDlVcf.addEventListener('click', () => {
+    if (!currentVCard) return;
+    downloadFile(`${safeSlug(els.name.value)}.vcf`, currentVCard, 'text/vcard;charset=utf-8');
+  });
+
+  els.btnCopy.addEventListener('click', async () => {
+    if (!currentPayload) return;
+    try {
+      await navigator.clipboard.writeText(currentPayload);
+      showToast('Payload copied to clipboard');
+    } catch (_) {
+      showToast('Copy failed — use Inspect Payload below');
+    }
+  });
+
+  els.btnPrint.addEventListener('click', () => {
+    window.print();
+  });
+
+  // Init
+  if (window.location.protocol === 'https:') {
+    els.format.value = 'https';
+  }
+  els.uid.value = generateUniqueId();
+  renderSavedProfiles();
+  updatePreview(false);
+})();
