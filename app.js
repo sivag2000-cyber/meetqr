@@ -69,13 +69,6 @@
     return `MEET-${code.slice(0, 4)}-${code.slice(4)}`;
   }
 
-  function normalizeLinkedIn(url) {
-    const trimmed = url.trim();
-    if (!trimmed) return '';
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    return `https://${trimmed}`;
-  }
-
   function escapeVCard(val) {
     return String(val)
       .replace(/\\/g, '\\\\')
@@ -180,10 +173,10 @@
 
   function validateForm(showErrors) {
     const name = els.name.value.trim();
-    const mobile = els.mobile.value.trim();
+    const mobile = window.MeetQRContact.normalizePhone(els.mobile.value);
     const whatsapp = els.whatsapp.value.trim();
     const linkedinRaw = els.linkedin.value.trim();
-    const linkedin = normalizeLinkedIn(linkedinRaw);
+    const linkedin = window.MeetQRContact.normalizeLinkedIn(linkedinRaw);
 
     let valid = true;
 
@@ -194,10 +187,9 @@
       els.errName.textContent = '';
     }
 
-    const digitCount = mobile.replace(/\D/g, '').length;
-    if (!mobile || digitCount < 7) {
+    if (!mobile) {
       valid = false;
-      if (showErrors) els.errMobile.textContent = 'Please enter a valid mobile number (at least 7 digits).';
+      if (showErrors) els.errMobile.textContent = 'Include + and your country code, with 7–15 digits (e.g. +91 98765 43210).';
     } else {
       els.errMobile.textContent = '';
     }
@@ -209,19 +201,10 @@
       els.errWhatsapp.textContent = '';
     }
 
-    let linkedinValid = false;
-    if (linkedin) {
-      try {
-        const parsed = new URL(linkedin);
-        linkedinValid = parsed.hostname.toLowerCase().includes('linkedin.com');
-      } catch (_) {
-        linkedinValid = false;
-      }
-    }
-    if (!linkedinValid) {
+    if (!linkedin) {
       valid = false;
       if (showErrors) {
-        els.errLinkedin.textContent = 'Please enter a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).';
+        els.errLinkedin.textContent = 'Please enter an HTTPS LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).';
       }
     } else {
       els.errLinkedin.textContent = '';

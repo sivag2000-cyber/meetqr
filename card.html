@@ -116,6 +116,7 @@
 
       <div id="error-area" class="error-box" hidden>
         <p>Invalid or empty contact QR link.</p>
+        <p>Ask the sender to regenerate it with a full international phone number (including + and country code) and an HTTPS LinkedIn URL.</p>
         <a href="index.html" class="btn btn-secondary">Create Your Own MeetQR</a>
       </div>
     </div>
@@ -123,6 +124,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="contact.js?v=5"></script>
   <script>
     (function () {
       'use strict';
@@ -158,13 +160,16 @@
         try {
           const json = decodeBase64Url(decodeURIComponent(match[1]));
           const data = JSON.parse(json);
-          if (!data || !data.n || !data.m) return null;
+          if (!data || typeof data.n !== 'string' || !data.n.trim()) return null;
+          const mobile = window.MeetQRContact.normalizePhone(data.m);
+          const linkedin = data.l ? window.MeetQRContact.normalizeLinkedIn(data.l) : '';
+          if (!mobile || (data.l && !linkedin)) return null;
           return {
             uid: data.id || 'MEET-CARD',
             name: String(data.n),
-            mobile: String(data.m),
+            mobile,
             whatsapp: String(data.w || ''),
-            linkedin: String(data.l || ''),
+            linkedin,
           };
         } catch (_) {
           return null;
