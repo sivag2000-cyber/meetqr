@@ -22,6 +22,8 @@ LinkedIn links must use HTTPS and belong to `linkedin.com` or one of its subdoma
 
 ## Deploy to HTTPS on Vercel
 
+MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs `npm ci` and `npm run build`, then serves the static `dist/` output. Contact data is still processed entirely in the browser; there is no application server.
+
 1. Open PowerShell in this project folder (`d:\iitb project\QR code for sharing the address`).
 2. Run:
    ```powershell
@@ -32,13 +34,25 @@ LinkedIn links must use HTTPS and belong to `linkedin.com` or one of its subdoma
 
 ## Development checks
 
-The static app bundles `libphonenumber-js` locally for country calling codes and national-number rules. It makes no external lookup when processing a number. The test-only `jsqr` dependency independently decodes the generated QR payloads.
+The static build bundles React, TanStack Table, shadcn/ui and `libphonenumber-js` locally. It makes no external lookup when processing a contact or searching the table. The test-only `jsqr` dependency independently decodes the generated QR payloads.
 
 ```sh
 npm ci
 npm test
+npm run build
+npm run preview
 ```
 
-After changing the pinned `libphonenumber-js` version, run `npm run vendor:phone` and commit the updated bundle and licenses in `vendor/`.
+Use `npm run dev` for development. The original `index.html` and `card.html#d=...` routes are retained in production. Opening the source HTML directly is no longer supported; use the development server or built preview.
 
-The regression suite covers all six formats, country selection and national-number conversion, saved-profile compatibility, unsafe LinkedIn links and vCard export. Browser UAT and phone-camera/contact-import checks are separate from these automated tests. Phone metadata validates number format and possible length, not ownership or whether a WhatsApp account exists.
+The table and theme come from [coros-hq/shadcn-table-library](https://github.com/coros-hq/shadcn-table-library), installed with:
+
+```sh
+pnpm dlx shadcn@latest add https://www.shad-table.dev/r/data-table.json https://www.shad-table.dev/r/shadtable-theme.json
+```
+
+The installed block in `src/components/tables/data-table/` is adapted to real contact fields, accessible sorting, five/ten-row pagination and empty/no-results states. `src/contacts-table.tsx` connects it to local profiles; no example contacts are shipped. `src/buttons.tsx` connects standard shadcn controls to the existing form and preserves native form submission, link attributes and disabled states. MIT attribution for ShadTable is in `vendor/shadtable-LICENSE`.
+
+The regression suite covers all six formats, country selection, saved-profile compatibility, unsafe LinkedIn links and vCard export. The React suite checks control rendering, disabled-state transitions, form submission, secure links, table filtering/sorting/pagination and stable row-action identity. Browser UAT and phone-camera/contact-import checks are separate. Phone metadata validates number format and possible length, not ownership or whether a WhatsApp account exists.
+
+Saved contacts remain limited to 10 profiles on the current device. Search, sort and pagination change only the table view; Load restores a contact to the QR form and Delete removes that profile from local storage. The table is horizontally scrollable on narrow screens.

@@ -250,11 +250,10 @@
   }
 
   function setExportEnabled(enabled) {
-    els.btnDlPng.disabled = !enabled;
-    els.btnDlSvg.disabled = !enabled;
-    els.btnDlVcf.disabled = !enabled;
-    els.btnCopy.disabled = !enabled;
-    els.btnPrint.disabled = !enabled;
+    [els.btnDlPng, els.btnDlSvg, els.btnDlVcf, els.btnCopy, els.btnPrint].forEach(button => {
+      if (window.MeetQRButtons) window.MeetQRButtons.setDisabled(button, !enabled);
+      else button.disabled = !enabled;
+    });
   }
 
   function updatePreview(showErrors) {
@@ -347,6 +346,12 @@
 
   function renderSavedProfiles() {
     const profiles = loadSavedProfiles();
+    if (window.MeetQRProfiles) {
+      els.savedSection.hidden = false;
+      window.MeetQRProfiles.render(els.savedList, profiles, { onLoad: loadProfile, onDelete: deleteProfile });
+      return;
+    }
+    if (window.MeetQRButtons) window.MeetQRButtons.disposeWithin(els.savedList);
     els.savedList.innerHTML = '';
     if (!profiles.length) {
       els.savedSection.hidden = true;
@@ -354,7 +359,7 @@
     }
     els.savedSection.hidden = false;
 
-    profiles.forEach((p, idx) => {
+    profiles.forEach((p) => {
       const li = document.createElement('li');
       li.className = 'saved-item';
 
@@ -375,32 +380,12 @@
       const actions = document.createElement('div');
       actions.className = 'saved-item-actions';
 
-      const loadBtn = document.createElement('button');
-      loadBtn.type = 'button';
-      loadBtn.className = 'btn btn-secondary';
-      loadBtn.textContent = 'Load';
-      loadBtn.addEventListener('click', () => {
-        els.name.value = p.name;
-        const phone = window.MeetQRContact.splitPhone(p.mobile, p.country);
-        els.country.value = phone.country;
-        els.mobile.value = phone.nationalNumber;
-        updateCountryDisplay();
-        els.whatsapp.value = p.whatsapp;
-        els.linkedin.value = p.linkedin;
-        els.uid.value = p.uid || generateUniqueId();
-        updatePreview(false);
-        showToast(`Loaded ${p.name}`);
+      const loadBtn = actionButton('Load', 'secondary', () => {
+        loadProfile(p);
       });
 
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'btn btn-ghost';
-      delBtn.textContent = 'Delete';
-      delBtn.addEventListener('click', () => {
-        const next = loadSavedProfiles().filter((_, i) => i !== idx);
-        writeSavedProfiles(next);
-        renderSavedProfiles();
-        showToast('Profile removed');
+      const delBtn = actionButton('Delete', 'ghost', () => {
+        deleteProfile(p.uid);
       });
 
       actions.appendChild(loadBtn);
@@ -409,6 +394,35 @@
       li.appendChild(actions);
       els.savedList.appendChild(li);
     });
+  }
+
+  function loadProfile(profile) {
+    els.name.value = profile.name;
+    const phone = window.MeetQRContact.splitPhone(profile.mobile, profile.country);
+    els.country.value = phone.country;
+    els.mobile.value = phone.nationalNumber;
+    updateCountryDisplay();
+    els.whatsapp.value = profile.whatsapp;
+    els.linkedin.value = profile.linkedin;
+    els.uid.value = profile.uid || generateUniqueId();
+    updatePreview(false);
+    showToast(`Loaded ${profile.name}`);
+  }
+
+  function deleteProfile(uid) {
+    writeSavedProfiles(loadSavedProfiles().filter(profile => profile.uid !== uid));
+    renderSavedProfiles();
+    showToast('Profile removed');
+  }
+
+  function actionButton(label, style, onClick) {
+    if (window.MeetQRButtons) return window.MeetQRButtons.create(label, style, onClick);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `btn btn-${style}`;
+    button.textContent = label;
+    button.addEventListener('click', onClick);
+    return button;
   }
 
   // Event listeners
@@ -512,3 +526,4 @@
   renderSavedProfiles();
   updatePreview(false);
 })();
+export {};

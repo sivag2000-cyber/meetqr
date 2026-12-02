@@ -61,10 +61,14 @@ function openPage(filename, hash = '', savedProfiles = []) {
     setTimeout: () => 1, clearTimeout() {}, print() {},
   });
   context.window = context;
-  for (const match of html.matchAll(/<script(?:\s+src="([^"]+)")?[^>]*>([\s\S]*?)<\/script>/g)) {
-    const source = match[1]
-      ? fs.readFileSync(path.join(root, match[1].split('?')[0]), 'utf8')
-      : match[2];
+  // Execute the dependency in the same VM realm as the calling code.
+  const phoneBundle = path.join(root, 'node_modules/libphonenumber-js/bundle/libphonenumber-min.js');
+  vm.runInContext(fs.readFileSync(phoneBundle, 'utf8'), context);
+  // Business-logic tests use the DOM adapter; React composition is exercised
+  // by the UI suite and production-build browser UAT.
+  const entries = filename === 'index.html' ? ['contact.js', 'qr.js', 'app.js'] : ['contact.js', 'recipient.js'];
+  for (const entry of entries) {
+    const source = fs.readFileSync(path.join(root, entry), 'utf8').replace(/^export \{\};?\s*$/gm, '');
     vm.runInContext(source, context, { timeout: 3000 });
   }
   return { context, elements, downloads };

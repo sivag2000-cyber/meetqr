@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MeetQR — Meeting Contact QR Code Generator</title>
-  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -119,10 +118,6 @@
           </div>
         </form>
 
-        <div class="saved-section" id="saved-section" hidden>
-          <h3>Saved Profiles</h3>
-          <ul id="saved-list" class="saved-list"></ul>
-        </div>
       </section>
 
       <!-- Right: QR Code & Meeting Badge Preview -->
@@ -178,13 +173,20 @@
         </details>
       </section>
     </main>
+    <section class="panel saved-panel no-print" id="saved-section" aria-labelledby="saved-heading">
+      <div class="saved-heading">
+        <div>
+          <h2 id="saved-heading">Saved contacts</h2>
+          <p class="panel-desc">Find a contact, load their QR, or remove their saved profile.</p>
+        </div>
+        <span class="local-note">On this device · up to 10 profiles</span>
+      </div>
+      <div id="saved-list"></div>
+    </section>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="vendor/libphonenumber-min.js?v=1.13.17"></script>
-  <script src="contact.js?v=6"></script>
-  <script src="qr.js?v=5"></script>
-  <script src="app.js?v=6"></script>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
