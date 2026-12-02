@@ -5,12 +5,13 @@ const { webcrypto } = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 
 // A small DOM adapter for regression tests. Actual browser UAT is separate.
-function openPage(filename, hash = '') {
+function openPage(filename, hash = '', savedProfiles = []) {
   const html = fs.readFileSync(path.join(root, filename), 'utf8');
   const elements = new Map();
   const downloads = [];
   const blobs = new Map();
   const storage = new Map();
+  storage.set('meetqr_saved_profiles_v1', JSON.stringify(savedProfiles));
   function element(id = '') {
     const classes = new Set();
     return {

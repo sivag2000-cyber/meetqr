@@ -10,7 +10,9 @@ A zero-backend, privacy-first web application for sharing contact details in mee
 4. **LinkedIn Profile Link**
 5. **Unique QR ID** (`MEET-XXXX-XXXX`)
 
-Enter mobile numbers with `+` and the country code (for example, `+91 98765 43210`). Spaces, parentheses, dots and hyphens are accepted; links and exports use the normalized international number. LinkedIn links must use HTTPS and belong to `linkedin.com` or one of its subdomains. These checks also apply when opening a shared contact card.
+Choose a country, then enter the local mobile number (for example, India and `98765 43210`). The calling code appears automatically beside the number. Country-specific national prefixes are handled when converting the number, and links and exports always use the complete international number. A full `+` number is also accepted when it matches the selected country. Saved profiles retain their country; older profiles infer it from the stored international number when possible.
+
+LinkedIn links must use HTTPS and belong to `linkedin.com` or one of its subdomains. Shared contact cards validate the complete international number and LinkedIn URL again before offering contact actions.
 
 ## How Privacy & Recipient Saving Work (Zero Server Storage)
 
@@ -30,11 +32,13 @@ Enter mobile numbers with `+` and the country code (for example, `+91 98765 4321
 
 ## Development checks
 
-The app has no runtime dependencies. The test-only `jsqr` dependency independently decodes the generated QR payloads.
+The static app bundles `libphonenumber-js` locally for country calling codes and national-number rules. It makes no external lookup when processing a number. The test-only `jsqr` dependency independently decodes the generated QR payloads.
 
 ```sh
 npm ci
 npm test
 ```
 
-The regression suite covers all six formats, unsafe LinkedIn links, international phone validation and vCard export. Browser UAT and phone-camera/contact-import checks are separate from these automated tests.
+After changing the pinned `libphonenumber-js` version, run `npm run vendor:phone` and commit the updated bundle and licenses in `vendor/`.
+
+The regression suite covers all six formats, country selection and national-number conversion, saved-profile compatibility, unsafe LinkedIn links and vCard export. Browser UAT and phone-camera/contact-import checks are separate from these automated tests. Phone metadata validates number format and possible length, not ownership or whether a WhatsApp account exists.

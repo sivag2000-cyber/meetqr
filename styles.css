@@ -89,6 +89,7 @@ body {
 }
 
 .panel {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -108,6 +109,7 @@ body {
 }
 
 .field {
+  min-width: 0;
   margin-bottom: 16px;
 }
 
@@ -163,9 +165,32 @@ body {
   min-height: 1em;
 }
 
+.phone-input {
+  display: flex;
+  align-items: stretch;
+}
+
+.phone-code {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  background: var(--surface-alt);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.phone-input input {
+  min-width: 0;
+  border-radius: 0 8px 8px 0;
+}
+
 .field-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 

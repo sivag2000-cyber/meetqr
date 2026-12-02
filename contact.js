@@ -2,13 +2,35 @@
 (function (global) {
   'use strict';
 
-  function normalizePhone(value) {
+  function getCallingCode(country) {
+    if (!global.libphonenumber || !global.libphonenumber.isSupportedCountry(country)) return '';
+    return `+${global.libphonenumber.getCountryCallingCode(country)}`;
+  }
+
+  function normalizePhone(value, country) {
     if (typeof value !== 'string') return '';
     const raw = value.trim();
+    if (country) {
+      if (!getCallingCode(country) || !/^\+?[0-9 ().-]+$/.test(raw)) return '';
+      const phone = global.libphonenumber.parsePhoneNumberFromString(raw, { defaultCountry: country, extract: false });
+      if (!phone || !phone.isPossible() || phone.ext ||
+          `+${phone.countryCallingCode}` !== getCallingCode(country) ||
+          (phone.country && phone.country !== country)) return '';
+      return phone.number;
+    }
     // Accept common visual separators, but require an explicit country code.
     if (!/^\+[0-9 ().-]+$/.test(raw)) return '';
     const phone = raw.replace(/[ ().-]/g, '');
     return /^\+[1-9][0-9]{6,14}$/.test(phone) ? phone : '';
+  }
+
+  function splitPhone(value, preferredCountry) {
+    const phone = global.libphonenumber.parsePhoneNumberFromString(value, { extract: false });
+    if (!phone) return { country: '', nationalNumber: value };
+    // Retain an explicitly saved region for shared calling codes when possible.
+    const country = getCallingCode(preferredCountry) === `+${phone.countryCallingCode}`
+      ? preferredCountry : (phone.country || '');
+    return { country, nationalNumber: phone.nationalNumber };
   }
 
   function normalizeLinkedIn(value) {
@@ -26,5 +48,8 @@
     }
   }
 
-  global.MeetQRContact = { normalizePhone, normalizeLinkedIn };
+  global.MeetQRContact = {
+    normalizePhone, normalizeLinkedIn, getCallingCode, splitPhone,
+    getCountries: () => global.libphonenumber.getCountries(),
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

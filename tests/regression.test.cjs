@@ -50,7 +50,7 @@ for (const bad of ['https://attacker.example/', 'javascript:alert(1)',
   });
 }
 
-for (const bad of ['9876543210', '+12abc3456789', '+91+9876543210', '+0123456789', '+1234567890123456']) {
+for (const bad of ['+12abc3456789', '+91+9876543210', '+0123456789', '+1234567890123456']) {
   test(`generator rejects malformed international phone: ${bad}`, async () => {
     const { elements: e } = openPage('index.html');
     await e.get('btn-sample').click();
@@ -64,6 +64,11 @@ for (const bad of ['9876543210', '+12abc3456789', '+91+9876543210', '+0123456789
     assert.equal(e.get('content-area').hidden, true);
   });
 }
+
+test('recipient still requires an international number because it has no country selection', () => {
+  const { elements: e } = openPage('card.html', contactHash({ m: '9876543210' }));
+  assert.equal(e.get('content-area').hidden, true);
+});
 
 test('valid card retains contact details, correct WhatsApp target and vCard export', async () => {
   const { elements: e, downloads } = openPage('card.html', contactHash());
@@ -82,6 +87,7 @@ test('bare LinkedIn domain and formatted international phone remain supported', 
   const { elements: e } = openPage('index.html');
   await e.get('btn-sample').click();
   e.get('input-linkedin').value = 'www.linkedin.com/in/test';
+  if (e.has('select-country')) e.get('select-country').value = 'US';
   e.get('input-mobile').value = '+1 (415) 555-2671';
   await e.get('contact-form').dispatch('submit');
   assert.equal(e.get('status-badge').textContent, 'QR Ready');

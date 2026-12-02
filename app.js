@@ -6,6 +6,8 @@
   const els = {
     form: document.getElementById('contact-form'),
     name: document.getElementById('input-name'),
+    country: document.getElementById('select-country'),
+    phoneCode: document.getElementById('phone-code'),
     mobile: document.getElementById('input-mobile'),
     whatsapp: document.getElementById('input-whatsapp'),
     linkedin: document.getElementById('input-linkedin'),
@@ -42,6 +44,27 @@
   let currentPayload = '';
   let currentVCard = '';
   let toastTimer = null;
+
+  function updateCountryDisplay() {
+    els.phoneCode.textContent = window.MeetQRContact.getCallingCode(els.country.value) || '—';
+    els.mobile.placeholder = els.country.value === 'IN' ? 'e.g. 98765 43210' : 'Enter your local number';
+  }
+
+  function populateCountries() {
+    const names = typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+    const countries = window.MeetQRContact.getCountries().map(code => ({
+      code, name: names ? names.of(code) : code,
+    })).sort((a, b) => a.name.localeCompare(b.name));
+    countries.forEach(({ code, name }) => {
+      const option = document.createElement('option');
+      option.value = code;
+      option.textContent = `${name} (${window.MeetQRContact.getCallingCode(code)})`;
+      els.country.appendChild(option);
+    });
+    els.country.value = 'IN';
+    updateCountryDisplay();
+  }
 
   function showToast(msg) {
     els.toast.textContent = msg;
@@ -173,7 +196,8 @@
 
   function validateForm(showErrors) {
     const name = els.name.value.trim();
-    const mobile = window.MeetQRContact.normalizePhone(els.mobile.value);
+    const country = els.country.value;
+    const mobile = country ? window.MeetQRContact.normalizePhone(els.mobile.value, country) : '';
     const whatsapp = els.whatsapp.value.trim();
     const linkedinRaw = els.linkedin.value.trim();
     const linkedin = window.MeetQRContact.normalizeLinkedIn(linkedinRaw);
@@ -189,7 +213,9 @@
 
     if (!mobile) {
       valid = false;
-      if (showErrors) els.errMobile.textContent = 'Include + and your country code, with 7–15 digits (e.g. +91 98765 43210).';
+      if (showErrors) els.errMobile.textContent = country
+        ? `Enter a valid number for the selected country (country code ${window.MeetQRContact.getCallingCode(country)}).`
+        : 'Select a country to set the country code.';
     } else {
       els.errMobile.textContent = '';
     }
@@ -215,6 +241,7 @@
       data: {
         uid: els.uid.value,
         name,
+        country,
         mobile,
         whatsapp,
         linkedin,
@@ -354,7 +381,10 @@
       loadBtn.textContent = 'Load';
       loadBtn.addEventListener('click', () => {
         els.name.value = p.name;
-        els.mobile.value = p.mobile;
+        const phone = window.MeetQRContact.splitPhone(p.mobile, p.country);
+        els.country.value = phone.country;
+        els.mobile.value = phone.nationalNumber;
+        updateCountryDisplay();
         els.whatsapp.value = p.whatsapp;
         els.linkedin.value = p.linkedin;
         els.uid.value = p.uid || generateUniqueId();
@@ -394,6 +424,11 @@
     input.addEventListener('change', () => updatePreview(false));
   });
 
+  els.country.addEventListener('change', () => {
+    updateCountryDisplay();
+    updatePreview(true);
+  });
+
   els.regenUid.addEventListener('click', () => {
     els.uid.value = generateUniqueId();
     updatePreview(false);
@@ -402,7 +437,9 @@
 
   els.btnSample.addEventListener('click', () => {
     els.name.value = 'Aarav Sharma';
-    els.mobile.value = '+91 98765 43210';
+    els.country.value = 'IN';
+    els.mobile.value = '98765 43210';
+    updateCountryDisplay();
     els.whatsapp.value = 'Aarav S.';
     els.linkedin.value = 'https://www.linkedin.com/in/aarav-sharma';
     els.uid.value = generateUniqueId();
@@ -412,6 +449,8 @@
 
   els.btnClear.addEventListener('click', () => {
     els.form.reset();
+    els.country.value = 'IN';
+    updateCountryDisplay();
     els.uid.value = generateUniqueId();
     els.errName.textContent = '';
     els.errMobile.textContent = '';
@@ -465,6 +504,7 @@
   });
 
   // Init
+  populateCountries();
   if (window.location.protocol === 'https:') {
     els.format.value = 'https';
   }
