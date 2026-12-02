@@ -1,0 +1,21 @@
+import type * as phone from 'libphonenumber-js/min';
+import type { createActionButton, setButtonDisabled, disposeButtonsWithin } from './buttons';
+import type { SavedProfile } from './contacts-table';
+
+declare global {
+  interface Window {
+    libphonenumber: typeof phone;
+    MeetQRContact: { normalizeLinkedIn: (value: unknown) => string };
+    MeetQRProfiles: {
+      render: (container: HTMLElement, profiles: SavedProfile[], actions: {
+        onLoad: (profile: SavedProfile) => void;
+        onDelete: (uid: string) => void;
+      }) => void;
+    };
+    MeetQRButtons: {
+      setDisabled: typeof setButtonDisabled;
+      create: typeof createActionButton;
+      disposeWithin: typeof disposeButtonsWithin;
+    };
+  }
+}

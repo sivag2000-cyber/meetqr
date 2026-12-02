@@ -6,6 +6,8 @@
   const els = {
     form: document.getElementById('contact-form'),
     name: document.getElementById('input-name'),
+    country: document.getElementById('select-country'),
+    phoneCode: document.getElementById('phone-code'),
     mobile: document.getElementById('input-mobile'),
     whatsapp: document.getElementById('input-whatsapp'),
     linkedin: document.getElementById('input-linkedin'),
@@ -43,6 +45,27 @@
   let currentVCard = '';
   let toastTimer = null;
 
+  function updateCountryDisplay() {
+    els.phoneCode.textContent = window.MeetQRContact.getCallingCode(els.country.value) || '—';
+    els.mobile.placeholder = els.country.value === 'IN' ? 'e.g. 98765 43210' : 'Enter your local number';
+  }
+
+  function populateCountries() {
+    const names = typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+    const countries = window.MeetQRContact.getCountries().map(code => ({
+      code, name: names ? names.of(code) : code,
+    })).sort((a, b) => a.name.localeCompare(b.name));
+    countries.forEach(({ code, name }) => {
+      const option = document.createElement('option');
+      option.value = code;
+      option.textContent = `${name} (${window.MeetQRContact.getCallingCode(code)})`;
+      els.country.appendChild(option);
+    });
+    els.country.value = 'IN';
+    updateCountryDisplay();
+  }
+
   function showToast(msg) {
     els.toast.textContent = msg;
     els.toast.hidden = false;
@@ -67,13 +90,6 @@
       }
     }
     return `MEET-${code.slice(0, 4)}-${code.slice(4)}`;
-  }
-
-  function normalizeLinkedIn(url) {
-    const trimmed = url.trim();
-    if (!trimmed) return '';
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    return `https://${trimmed}`;
   }
 
   function escapeVCard(val) {
@@ -180,10 +196,11 @@
 
   function validateForm(showErrors) {
     const name = els.name.value.trim();
-    const mobile = els.mobile.value.trim();
+    const country = els.country.value;
+    const mobile = country ? window.MeetQRContact.normalizePhone(els.mobile.value, country) : '';
     const whatsapp = els.whatsapp.value.trim();
     const linkedinRaw = els.linkedin.value.trim();
-    const linkedin = normalizeLinkedIn(linkedinRaw);
+    const linkedin = window.MeetQRContact.normalizeLinkedIn(linkedinRaw);
 
     let valid = true;
 
@@ -194,10 +211,11 @@
       els.errName.textContent = '';
     }
 
-    const digitCount = mobile.replace(/\D/g, '').length;
-    if (!mobile || digitCount < 7) {
+    if (!mobile) {
       valid = false;
-      if (showErrors) els.errMobile.textContent = 'Please enter a valid mobile number (at least 7 digits).';
+      if (showErrors) els.errMobile.textContent = country
+        ? `Enter a valid number for the selected country (country code ${window.MeetQRContact.getCallingCode(country)}).`
+        : 'Select a country to set the country code.';
     } else {
       els.errMobile.textContent = '';
     }
@@ -209,19 +227,10 @@
       els.errWhatsapp.textContent = '';
     }
 
-    let linkedinValid = false;
-    if (linkedin) {
-      try {
-        const parsed = new URL(linkedin);
-        linkedinValid = parsed.hostname.toLowerCase().includes('linkedin.com');
-      } catch (_) {
-        linkedinValid = false;
-      }
-    }
-    if (!linkedinValid) {
+    if (!linkedin) {
       valid = false;
       if (showErrors) {
-        els.errLinkedin.textContent = 'Please enter a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).';
+        els.errLinkedin.textContent = 'Please enter an HTTPS LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).';
       }
     } else {
       els.errLinkedin.textContent = '';
@@ -232,6 +241,7 @@
       data: {
         uid: els.uid.value,
         name,
+        country,
         mobile,
         whatsapp,
         linkedin,
@@ -240,11 +250,10 @@
   }
 
   function setExportEnabled(enabled) {
-    els.btnDlPng.disabled = !enabled;
-    els.btnDlSvg.disabled = !enabled;
-    els.btnDlVcf.disabled = !enabled;
-    els.btnCopy.disabled = !enabled;
-    els.btnPrint.disabled = !enabled;
+    [els.btnDlPng, els.btnDlSvg, els.btnDlVcf, els.btnCopy, els.btnPrint].forEach(button => {
+      if (window.MeetQRButtons) window.MeetQRButtons.setDisabled(button, !enabled);
+      else button.disabled = !enabled;
+    });
   }
 
   function updatePreview(showErrors) {
@@ -337,6 +346,12 @@
 
   function renderSavedProfiles() {
     const profiles = loadSavedProfiles();
+    if (window.MeetQRProfiles) {
+      els.savedSection.hidden = false;
+      window.MeetQRProfiles.render(els.savedList, profiles, { onLoad: loadProfile, onDelete: deleteProfile });
+      return;
+    }
+    if (window.MeetQRButtons) window.MeetQRButtons.disposeWithin(els.savedList);
     els.savedList.innerHTML = '';
     if (!profiles.length) {
       els.savedSection.hidden = true;
@@ -344,7 +359,7 @@
     }
     els.savedSection.hidden = false;
 
-    profiles.forEach((p, idx) => {
+    profiles.forEach((p) => {
       const li = document.createElement('li');
       li.className = 'saved-item';
 
@@ -365,29 +380,12 @@
       const actions = document.createElement('div');
       actions.className = 'saved-item-actions';
 
-      const loadBtn = document.createElement('button');
-      loadBtn.type = 'button';
-      loadBtn.className = 'btn btn-secondary';
-      loadBtn.textContent = 'Load';
-      loadBtn.addEventListener('click', () => {
-        els.name.value = p.name;
-        els.mobile.value = p.mobile;
-        els.whatsapp.value = p.whatsapp;
-        els.linkedin.value = p.linkedin;
-        els.uid.value = p.uid || generateUniqueId();
-        updatePreview(false);
-        showToast(`Loaded ${p.name}`);
+      const loadBtn = actionButton('Load', 'secondary', () => {
+        loadProfile(p);
       });
 
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'btn btn-ghost';
-      delBtn.textContent = 'Delete';
-      delBtn.addEventListener('click', () => {
-        const next = loadSavedProfiles().filter((_, i) => i !== idx);
-        writeSavedProfiles(next);
-        renderSavedProfiles();
-        showToast('Profile removed');
+      const delBtn = actionButton('Delete', 'ghost', () => {
+        deleteProfile(p.uid);
       });
 
       actions.appendChild(loadBtn);
@@ -396,6 +394,35 @@
       li.appendChild(actions);
       els.savedList.appendChild(li);
     });
+  }
+
+  function loadProfile(profile) {
+    els.name.value = profile.name;
+    const phone = window.MeetQRContact.splitPhone(profile.mobile, profile.country);
+    els.country.value = phone.country;
+    els.mobile.value = phone.nationalNumber;
+    updateCountryDisplay();
+    els.whatsapp.value = profile.whatsapp;
+    els.linkedin.value = profile.linkedin;
+    els.uid.value = profile.uid || generateUniqueId();
+    updatePreview(false);
+    showToast(`Loaded ${profile.name}`);
+  }
+
+  function deleteProfile(uid) {
+    writeSavedProfiles(loadSavedProfiles().filter(profile => profile.uid !== uid));
+    renderSavedProfiles();
+    showToast('Profile removed');
+  }
+
+  function actionButton(label, style, onClick) {
+    if (window.MeetQRButtons) return window.MeetQRButtons.create(label, style, onClick);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `btn btn-${style}`;
+    button.textContent = label;
+    button.addEventListener('click', onClick);
+    return button;
   }
 
   // Event listeners
@@ -411,6 +438,11 @@
     input.addEventListener('change', () => updatePreview(false));
   });
 
+  els.country.addEventListener('change', () => {
+    updateCountryDisplay();
+    updatePreview(true);
+  });
+
   els.regenUid.addEventListener('click', () => {
     els.uid.value = generateUniqueId();
     updatePreview(false);
@@ -419,7 +451,9 @@
 
   els.btnSample.addEventListener('click', () => {
     els.name.value = 'Aarav Sharma';
-    els.mobile.value = '+91 98765 43210';
+    els.country.value = 'IN';
+    els.mobile.value = '98765 43210';
+    updateCountryDisplay();
     els.whatsapp.value = 'Aarav S.';
     els.linkedin.value = 'https://www.linkedin.com/in/aarav-sharma';
     els.uid.value = generateUniqueId();
@@ -429,6 +463,8 @@
 
   els.btnClear.addEventListener('click', () => {
     els.form.reset();
+    els.country.value = 'IN';
+    updateCountryDisplay();
     els.uid.value = generateUniqueId();
     els.errName.textContent = '';
     els.errMobile.textContent = '';
@@ -482,6 +518,7 @@
   });
 
   // Init
+  populateCountries();
   if (window.location.protocol === 'https:') {
     els.format.value = 'https';
   }
@@ -489,3 +526,4 @@
   renderSavedProfiles();
   updatePreview(false);
 })();
+export {};
