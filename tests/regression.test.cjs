@@ -17,6 +17,30 @@ function decode(qr) {
   return jsQR(pixels, size, size)?.data;
 }
 
+test('custom links work with an empty contact and preserve the exact HTTPS text', async () => {
+  const { elements: e, context, downloads } = openPage('index.html');
+  const format = e.get('select-format');
+  format.value = 'custom';
+  await format.dispatch('change');
+  const input = e.get('custom-url');
+  assert.ok(input, 'custom format has a destination input');
+  input.value = 'https://Example.org:443/Hello%2fWorld?ref=A+B&n=2#Top';
+  await input.dispatch('input');
+  const payload = e.get('payload-preview').textContent;
+  assert.equal(decode(context.MeetQR.generate(payload)), input.value);
+  assert.equal(e.get('input-uid').value, '');
+  assert.equal(e.get('btn-dl-vcf').disabled, true);
+  await e.get('btn-dl-vcf').click();
+  assert.equal(downloads.length, 0);
+  for (const bad of ['http://example.org', 'example.org', 'https:///foo', 'https://bad host', 'https://']) {
+    input.value = bad;
+    await input.dispatch('input');
+    assert.equal(e.get('err-custom-url').textContent, 'Please enter a valid HTTPS link');
+    assert.equal(e.get('btn-dl-png').disabled, true);
+    assert.equal(e.get('payload-preview').textContent, '—');
+  }
+});
+
 for (const format of ['https', 'vcard', 'mecard', 'url', 'text', 'json']) {
   test(`${format} contact QR decodes to its original payload`, async () => {
     const { elements: e, context } = openPage('index.html');

@@ -113,6 +113,25 @@ body {
   margin-bottom: 16px;
 }
 
+#contact-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.link-mode :is(#form-description, #saved-section, .card-top, .card-details),
+.link-mode .ui-button-host:has(:is(#btn-save-profile, #btn-dl-vcf)) {
+  display: none;
+}
+#destination-label {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+#custom-preview .field-hint {
+  max-width: 36ch;
+  margin: 8px auto 0;
+}
+
 .field label {
   display: block;
   font-size: 0.875rem;
