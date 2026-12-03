@@ -48,10 +48,16 @@
         }
       }
 
+      function showReadyCard() {
+        document.getElementById('card-loading').hidden = true;
+        document.getElementById('card-container').hidden = false;
+      }
+
       const data = parseHash();
       if (!data) {
         document.getElementById('content-area').hidden = true;
         document.getElementById('error-area').hidden = false;
+        showReadyCard();
         return;
       }
 
@@ -135,5 +141,6 @@
           showToast('Could not copy automatically');
         }
       });
+      showReadyCard();
     })();
 export {};

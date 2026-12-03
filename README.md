@@ -1,6 +1,6 @@
 # MeetQR — Meeting Contact QR Code Generator
 
-A zero-backend, privacy-first web application for sharing contact details in meetings via a unique QR code.
+**Your contact, one scan away.** A browser-based app for sharing contact details in meetings via a unique QR code.
 
 ## Saved Parameters
 
@@ -14,11 +14,13 @@ Choose a country, then enter the local mobile number (for example, India and `98
 
 LinkedIn links must use HTTPS and belong to `linkedin.com` or one of its subdomains. Shared contact cards validate the complete international number and LinkedIn URL again before offering contact actions.
 
-## How Privacy & Recipient Saving Work (Zero Server Storage)
+## Formats, privacy and recipient saving
 
-- **Shareable HTTPS Card (Default):** Encodes all 4 fields + Unique ID into the URL `#hash` fragment (`https://<your-site>.vercel.app/card.html#d=...`). Because `#hash` fragments are never transmitted to any server over HTTP, **zero personal data is ever stored or seen by Vercel**.
-- **Works in Every Phone Camera:** When the recipient scans the QR code with Samsung Camera, iPhone Camera, or Google Lens, it opens [card.html](card.html) over HTTPS, displays the contact details, and lets the recipient tap **Save to Phone Contacts (Google / Apple)** for approval.
-- **Offline Contact Formats:** Also includes **vCard 3.0**, **MECARD**, **LinkedIn URL Only**, **Plain Text**, and **JSON**.
+- **vCard 3.0 (default):** Startup, Clear and Load Sample use vCard. The QR carries a contact file directly, so reading the contact does not require loading the HTTPS card. Contact-import support depends on the scanner and phone.
+- **Optional HTTPS card:** Encodes the fields and Unique ID in a URL fragment (`https://<your-site>.vercel.app/card.html#d=...`). The browser reads the fragment locally; fragments are not part of the HTTP request to the host. Opening this card requires internet access to load the app.
+- **Local profiles:** Saved profiles are stored in this browser’s local storage (up to 10). The application code builds QR payloads and downloads locally, without a contact-upload endpoint or analytics integration. Anyone who receives the QR or its link can read its contents; the encoding is not encryption.
+- **External actions:** WhatsApp, LinkedIn and the phone’s contact app operate under their own privacy settings. Contact syncing may send saved details to the recipient’s provider. This is why MeetQR does not promise that details are never sent to any server.
+- **Other formats:** MECARD, LinkedIn URL Only, Plain Text and JSON are also available.
 
 ## Deploy to HTTPS on Vercel
 
@@ -30,7 +32,7 @@ MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs
    npx vercel --prod
    ```
 3. Follow the login/project prompts. Vercel will give you a live `https://...vercel.app` URL.
-4. Open that `https://...vercel.app` URL to generate your QR code — every QR code generated there will automatically point to `https://...vercel.app/card.html#d=...`.
+4. Open that `https://...vercel.app` URL to generate a vCard QR. Select HTTPS Card explicitly when you want a link to the recipient page.
 
 ## Development checks
 

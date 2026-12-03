@@ -2,7 +2,9 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { openPage, contactHash } = require('./page-harness.cjs');
 
-function payload(e) {
+async function payload(e) {
+  e.get('select-format').value = 'https';
+  await e.get('select-format').dispatch('change');
   return JSON.parse(Buffer.from(new URL(e.get('payload-preview').textContent).hash.slice(3), 'base64url'));
 }
 
@@ -35,11 +37,11 @@ for (const [country, national, international] of [
     e.get('input-mobile').value = national;
     await e.get('input-mobile').dispatch('input');
     assert.equal(e.get('status-badge').textContent, 'QR Ready');
-    assert.equal(payload(e).m, international);
+    assert.equal((await payload(e)).m, international);
     assert.equal(e.get('card-mobile').textContent, international);
     await e.get('btn-dl-vcf').click();
     assert.ok((await downloads[0].blob.text()).includes(`TEL;TYPE=CELL:${international}`));
-    const recipient = openPage('card.html', contactHash({ m: payload(e).m })).elements;
+    const recipient = openPage('card.html', contactHash({ m: (await payload(e)).m })).elements;
     assert.equal(recipient.get('btn-whatsapp').href, `https://wa.me/${international.slice(1)}`);
     assert.equal(recipient.get('r-mobile-link').href, `tel:${international}`);
   });
@@ -51,7 +53,7 @@ test('country selection does not double-prefix a full international number', asy
   await e.get('btn-sample').click();
   e.get('input-mobile').value = '+91 98765 43210';
   await e.get('input-mobile').dispatch('input');
-  assert.equal(payload(e).m, '+919876543210');
+  assert.equal((await payload(e)).m, '+919876543210');
 });
 
 test('full number from another country and impossible national length are rejected', async () => {
@@ -83,7 +85,7 @@ test('saved profile restores country and national number without changing the co
   await load.click();
   assert.equal(e.get('select-country').value, 'GB');
   assert.equal(e.get('phone-code').textContent, '+44');
-  assert.equal(payload(e).m, '+447400123456');
+  assert.equal((await payload(e)).m, '+447400123456');
   assert.equal(e.get('input-mobile').value, '7400123456');
 });
 
@@ -96,5 +98,5 @@ test('legacy saved profile infers its country from the international number', as
   const load = e.get('saved-list').children[0].children[1].children.find(button => button.textContent === 'Load');
   await load.click();
   assert.equal(e.get('select-country').value, 'CA');
-  assert.equal(payload(e).m, '+14165550123');
+  assert.equal((await payload(e)).m, '+14165550123');
 });

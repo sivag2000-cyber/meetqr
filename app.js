@@ -236,6 +236,8 @@
       els.errLinkedin.textContent = '';
     }
 
+    if (valid && !els.uid.value) els.uid.value = generateUniqueId();
+
     return {
       valid,
       data: {
@@ -268,7 +270,7 @@
       json: 'JSON',
     };
 
-    els.cardUidPill.textContent = `ID: ${data.uid}`;
+    els.cardUidPill.textContent = `ID: ${data.uid || '—'}`;
     els.cardFormatPill.textContent = formatLabels[format] || format;
     els.cardName.textContent = data.name || 'Your Name';
     els.cardMobile.textContent = data.mobile || '—';
@@ -450,6 +452,7 @@
   });
 
   els.btnSample.addEventListener('click', () => {
+    els.format.value = 'vcard';
     els.name.value = 'Aarav Sharma';
     els.country.value = 'IN';
     els.mobile.value = '98765 43210';
@@ -465,7 +468,7 @@
     els.form.reset();
     els.country.value = 'IN';
     updateCountryDisplay();
-    els.uid.value = generateUniqueId();
+    els.uid.value = '';
     els.errName.textContent = '';
     els.errMobile.textContent = '';
     els.errWhatsapp.textContent = '';
@@ -519,10 +522,6 @@
 
   // Init
   populateCountries();
-  if (window.location.protocol === 'https:') {
-    els.format.value = 'https';
-  }
-  els.uid.value = generateUniqueId();
   renderSavedProfiles();
   updatePreview(false);
 })();
