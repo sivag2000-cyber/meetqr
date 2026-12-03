@@ -42,6 +42,7 @@
   };
 
   let currentPayload = '';
+  let previewRevision = 0;
   let currentVCard = '';
   let toastTimer = null;
 
@@ -204,7 +205,7 @@
 
     let valid = true;
 
-    if (!name) {
+    if (!window.MeetQRContact.safeField(name)) {
       valid = false;
       if (showErrors) els.errName.textContent = 'Please enter the individual\'s name.';
     } else {
@@ -220,7 +221,7 @@
       els.errMobile.textContent = '';
     }
 
-    if (!whatsapp) {
+    if (!window.MeetQRContact.safeField(whatsapp)) {
       valid = false;
       if (showErrors) els.errWhatsapp.textContent = 'Please enter the WhatsApp name.';
     } else {
@@ -258,11 +259,20 @@
     });
   }
 
-  function updatePreview(showErrors) {
+  function updatePreview(showErrors, generate = false) {
+    const revision = ++previewRevision;
     const { valid, data } = validateForm(showErrors);
     const format = els.format.value;
+    const signed = format === 'signed';
+    const code = document.getElementById('badge-code');
+    code.hidden = true;
+    code.textContent = '';
+    document.getElementById('signing-note').hidden = !signed;
+    const placeholder = document.getElementById('qr-placeholder');
+    placeholder.textContent = 'Fill in the 4 fields to generate your unique QR code';
     const formatLabels = {
-      https: 'HTTPS Card',
+      https: 'Unsigned HTTPS',
+      signed: 'Signed HTTPS',
       vcard: 'vCard 3.0',
       mecard: 'MECARD',
       url: 'LinkedIn URL',
@@ -277,7 +287,7 @@
     els.cardWhatsapp.textContent = data.whatsapp || '—';
     els.cardLinkedin.textContent = data.linkedin || '—';
 
-    if (!valid) {
+    if (!valid || signed) {
       els.qrFrame.classList.remove('has-qr');
       els.statusBadge.textContent = 'Incomplete';
       els.statusBadge.classList.remove('active');
@@ -285,15 +295,44 @@
       currentPayload = '';
       currentVCard = '';
       setExportEnabled(false);
+      if (valid) {
+        els.statusBadge.textContent = generate ? 'Signing…' : 'Ready to sign';
+        placeholder.textContent = generate ? 'Signing in this browser…' : 'Select Generate Unique QR Code to sign this card.';
+        if (generate) signPreview(data, revision);
+      }
       return false;
     }
 
+    return renderPreview(data, buildPayload(data, format));
+  }
+
+  async function signPreview(data, revision) {
+    try {
+      const { sign, profileKey } = await import('./signing.js');
+      const result = await sign(data, await profileKey(data.uid));
+      if (revision !== previewRevision) return;
+      const url = new URL('card.html', window.location.href);
+      url.hash = result.hash;
+      if (renderPreview(data, url.href, true)) {
+        const code = document.getElementById('badge-code');
+        code.textContent = 'Comparison code · ' + result.code;
+        code.hidden = false;
+      }
+    } catch {
+      if (revision !== previewRevision) return;
+      els.statusBadge.textContent = 'Signing failed';
+      document.getElementById('qr-placeholder').textContent =
+        'Couldn’t sign this card. Check browser storage and HTTPS, shorten long fields or choose offline vCard.';
+    }
+  }
+
+  function renderPreview(data, payload, signed = false) {
     currentVCard = buildVCard(data);
-    currentPayload = buildPayload(data, format);
+    currentPayload = payload;
 
     try {
       window.MeetQR.renderToCanvas(els.qrCanvas, currentPayload, {
-        size: 340,
+        size: signed ? 720 : 340,
         margin: 4,
         darkColor: '#000000',
         lightColor: '#ffffff',
@@ -305,6 +344,9 @@
       setExportEnabled(true);
       return true;
     } catch (err) {
+      currentPayload = '';
+      currentVCard = '';
+      document.getElementById('qr-placeholder').textContent = 'Couldn’t generate this QR. Shorten the details or choose another format.';
       els.qrFrame.classList.remove('has-qr');
       els.statusBadge.textContent = 'Error';
       els.statusBadge.classList.remove('active');
@@ -430,7 +472,7 @@
   // Event listeners
   els.form.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (updatePreview(true)) {
+    if (updatePreview(true, true)) {
       showToast('Unique QR Code generated!');
     }
   });

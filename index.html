@@ -13,7 +13,7 @@
         <div>
           <h1>MeetQR</h1>
           <p class="subtitle">Your contact, one scan away.</p>
-          <p class="subtitle">Saved profiles are stored in this browser. Your QR contains the details you choose to share.</p>
+          <p class="subtitle">MeetQR creates your QR and stores saved profiles in this browser. Anyone with the QR or link can read the details you share.</p>
         </div>
       </div>
       <div class="header-actions">
@@ -96,9 +96,10 @@
             <div class="field">
               <label for="select-format">QR Encoding Format</label>
               <select id="select-format" name="format">
-                <option value="vcard" selected>vCard 3.0 (Offline Contacts — No Server)</option>
+                <option value="vcard" selected>vCard 3.0 (offline)</option>
+                <option value="signed">Signed HTTPS card</option>
                 <option value="mecard">MECARD (Compact Offline Contacts)</option>
-                <option value="https">Shareable HTTPS Card (For Hosted Sites)</option>
+                <option value="https">Unsigned HTTPS card</option>
                 <option value="url">LinkedIn URL Only</option>
                 <option value="text">Plain Text Card</option>
                 <option value="json">JSON Payload</option>
@@ -113,6 +114,7 @@
             </div>
           </div>
 
+          <p id="signing-note" class="panel-desc" hidden>Generate to sign. Save the profile to reuse its code in this browser. A new ID or clearing site data changes the code. Anyone using this browser profile can sign. Only the HTTPS card carries the signature, not the .vcf download.</p>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary">Generate Unique QR Code</button>
             <button type="button" id="btn-save-profile" class="btn btn-secondary">Save Profile</button>
@@ -125,7 +127,7 @@
       <section class="panel preview-panel" aria-labelledby="preview-heading">
         <div class="preview-header no-print">
           <h2 id="preview-heading">Shareable Meeting QR</h2>
-          <span class="badge" id="status-badge">Ready</span>
+          <span class="badge" id="status-badge" role="status">Ready</span>
         </div>
 
         <div class="meeting-card" id="meeting-card">
@@ -142,6 +144,7 @@
           </div>
 
           <div class="card-details">
+            <p id="badge-code" class="comparison-code" hidden></p>
             <h3 id="card-name">Your Name</h3>
             <ul class="card-meta">
               <li>

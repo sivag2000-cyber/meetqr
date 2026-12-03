@@ -22,6 +22,34 @@ LinkedIn links must use HTTPS and belong to `linkedin.com` or one of its subdoma
 - **External actions:** WhatsApp, LinkedIn and the phone’s contact app operate under their own privacy settings. Contact syncing may send saved details to the recipient’s provider. This is why MeetQR does not promise that details are never sent to any server.
 - **Other formats:** MECARD, LinkedIn URL Only, Plain Text and JSON are also available.
 
+## Optional signed HTTPS cards
+
+Select Signed HTTPS and click Generate. Edits invalidate the preview until you generate again.
+Save the profile to reuse its ID and signing key in this browser and on this origin.
+Unsigned HTTPS links still open with an unsigned label. Offline vCard and downloaded
+contact files carry no signature. Signed links open on the generating site, so use
+the public HTTPS site for sharing. Local or protected previews are for testing only.
+
+The versioned fragment uses `#s1=body.publicKey.signature` with unpadded base64url.
+The UTF-8 JSON body is an ordered array of ID, name, international phone,
+WhatsApp name, LinkedIn URL and sender-reported UTC date. Web Crypto ECDSA
+P-256/SHA-256 signs `MeetQR#s1=body.publicKey`. Recipients verify the signature
+and validate contact fields before showing actions. The comparison code is the
+first 80 bits of SHA-256 of the raw public key, displayed in grouped Base32.
+
+Compare the full code in person or through a previously trusted number. A signature
+does not prove identity, freshness or confidentiality. A replacement card can
+have a valid signature from another key. Check the site address too. There is
+no registry, expiry or revocation. Previously shared copies remain readable.
+
+Non-exportable private keys are stored by QR ID in IndexedDB separately from
+contact profiles. Deleting a saved contact or clearing the form does not erase
+keys. Clear site data to remove all keys and profiles. There is no key recovery.
+Anyone using this browser profile or controlling the site can use its keys.
+
+Production and local preview apply the same CSP and no-referrer policy.
+Keep analytics, remote scripts and contact logging off both routes.
+
 ## Deploy to HTTPS on Vercel
 
 MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs `npm ci` and `npm run build`, then serves the static `dist/` output. Contact data is still processed entirely in the browser; there is no application server.
@@ -55,6 +83,6 @@ pnpm dlx shadcn@latest add https://www.shad-table.dev/r/data-table.json https://
 
 The installed block in `src/components/tables/data-table/` is adapted to real contact fields, accessible sorting, five/ten-row pagination and empty/no-results states. `src/contacts-table.tsx` connects it to local profiles; no example contacts are shipped. `src/buttons.tsx` connects standard shadcn controls to the existing form and preserves native form submission, link attributes and disabled states. MIT attribution for ShadTable is in `vendor/shadtable-LICENSE`.
 
-The regression suite covers all six formats, country selection, saved-profile compatibility, unsafe LinkedIn links and vCard export. The React suite checks control rendering, disabled-state transitions, form submission, secure links, table filtering/sorting/pagination and stable row-action identity. Browser UAT and phone-camera/contact-import checks are separate. Phone metadata validates number format and possible length, not ownership or whether a WhatsApp account exists.
+The regression suite covers the original six formats, signed payload verification, country selection, saved-profile compatibility, unsafe LinkedIn links and vCard export. Browser UAT and phone-camera/contact-import checks are separate. Phone metadata validates number format and possible length, not ownership or whether a WhatsApp account exists.
 
 Saved contacts remain limited to 10 profiles on the current device. Search, sort and pagination change only the table view; Load restores a contact to the QR form and Delete removes that profile from local storage. The table is horizontally scrollable on narrow screens.
