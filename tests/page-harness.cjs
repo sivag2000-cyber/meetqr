@@ -5,7 +5,7 @@ const { webcrypto } = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 
 // A small DOM adapter for regression tests. Actual browser UAT is separate.
-function openPage(filename, hash = '', savedProfiles = []) {
+function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
   const html = fs.readFileSync(path.join(root, filename), 'utf8');
   const elements = new Map();
   const downloads = [];
@@ -17,6 +17,7 @@ function openPage(filename, hash = '', savedProfiles = []) {
     return {
       id, value: '', textContent: '', hidden: false, disabled: false, children: [],
       events: {}, href: '', download: '',
+      set innerHTML(value) { this.children = []; },
       classList: { add: c => classes.add(c), remove: c => classes.delete(c) },
       appendChild(child) { this.children.push(child); },
       removeChild(child) { this.children = this.children.filter(c => c !== child); },
@@ -36,7 +37,11 @@ function openPage(filename, hash = '', savedProfiles = []) {
       toBlob: fn => fn(new Blob(['png'])),
     };
   }
-  for (const match of html.matchAll(/id="([^"]+)"/g)) elements.set(match[1], element(match[1]));
+  for (const match of html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g)) {
+    const el = element(match[1]);
+    el.hidden = /\shidden(?:\s|>)/.test(match[0]);
+    elements.set(match[1], el);
+  }
   if (elements.has('select-format')) elements.get('select-format').value = 'vcard';
   if (elements.has('error-area')) elements.get('error-area').hidden = true;
   const document = {
@@ -67,7 +72,7 @@ function openPage(filename, hash = '', savedProfiles = []) {
   // Business-logic tests use the DOM adapter; React composition is exercised
   // by the UI suite and production-build browser UAT.
   const entries = filename === 'index.html' ? ['contact.js', 'qr.js', 'app.js'] : ['contact.js', 'recipient.js'];
-  for (const entry of entries) {
+  for (const entry of runScripts ? entries : []) {
     const source = fs.readFileSync(path.join(root, entry), 'utf8').replace(/^export \{\};?\s*$/gm, '');
     vm.runInContext(source, context, { timeout: 3000 });
   }

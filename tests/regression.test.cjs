@@ -89,6 +89,7 @@ test('bare LinkedIn domain and formatted international phone remain supported', 
   e.get('input-linkedin').value = 'www.linkedin.com/in/test';
   if (e.has('select-country')) e.get('select-country').value = 'US';
   e.get('input-mobile').value = '+1 (415) 555-2671';
+  e.get('select-format').value = 'https';
   await e.get('contact-form').dispatch('submit');
   assert.equal(e.get('status-badge').textContent, 'QR Ready');
   const data = JSON.parse(Buffer.from(new URL(e.get('payload-preview').textContent).hash.slice(3), 'base64url'));

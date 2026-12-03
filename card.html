@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MeetQR — Save Contact</title>
-  <link rel="stylesheet" href="styles.css?v=4" />
   <style>
     .recipient-shell {
       max-width: 460px;
@@ -18,6 +17,24 @@
       padding: 24px;
       box-shadow: var(--shadow);
     }
+    .card-loading {
+      background: #fff;
+      border: 1px solid #e5e1db;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      color: #615b52;
+      font: 14px/1.5 system-ui, sans-serif;
+    }
+    .skeleton-shape {
+      background: #eeeae4;
+      border-radius: 8px;
+      height: 20px;
+      margin: 16px auto;
+    }
+    .skeleton-avatar { width: 64px; height: 64px; border-radius: 50%; }
+    .skeleton-name { width: 60%; }
+    .skeleton-details { height: 100px; }
     .recipient-header {
       text-align: center;
       margin-bottom: 20px;
@@ -66,7 +83,16 @@
 </head>
 <body>
   <main class="recipient-shell">
-    <div class="recipient-card" id="card-container">
+    <div class="card-loading" id="card-loading" role="status" aria-label="Loading contact">
+      <div aria-hidden="true">
+        <div class="skeleton-shape skeleton-avatar"></div>
+        <div class="skeleton-shape skeleton-name"></div>
+        <div class="skeleton-shape skeleton-details"></div>
+      </div>
+      Preparing contact…
+    </div>
+    <noscript><p>Enable JavaScript to read this contact card.</p></noscript>
+    <div class="recipient-card" id="card-container" hidden>
       <div class="card-top">
         <span class="card-pill" id="r-uid">ID: —</span>
         <span class="card-format">MeetQR Contact</span>
@@ -75,7 +101,7 @@
       <div id="content-area">
         <div class="recipient-header">
           <div class="avatar-circle" id="r-avatar">?</div>
-          <h1 id="r-name">Loading...</h1>
+          <h1 id="r-name"></h1>
           <p class="subtitle">Review details below and approve to save to your contacts</p>
         </div>
 
@@ -110,7 +136,7 @@
         </div>
 
         <p class="privacy-note">
-          Zero server storage: all details were read directly from your QR link.
+          These details are read from the QR link in your browser. Saving or opening another app follows that app’s privacy settings.
         </p>
       </div>
 
