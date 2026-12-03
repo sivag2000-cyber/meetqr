@@ -33,6 +33,10 @@
     return { country, nationalNumber: phone.nationalNumber };
   }
 
+  function safeField(value) {
+    return typeof value === 'string' && !!value.trim() && !/[\u0000-\u001f\u007f]/.test(value);
+  }
+
   function normalizeLinkedIn(value) {
     if (typeof value !== 'string' || /[\u0000-\u001f\u007f]/.test(value)) return '';
     const raw = value.trim();
@@ -49,7 +53,7 @@
   }
 
   global.MeetQRContact = {
-    normalizePhone, normalizeLinkedIn, getCallingCode, splitPhone,
+    normalizePhone, normalizeLinkedIn, getCallingCode, splitPhone, safeField,
     getCountries: () => global.libphonenumber.getCountries(),
   };
 })(typeof window !== 'undefined' ? window : globalThis);

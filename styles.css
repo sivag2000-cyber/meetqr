@@ -502,6 +502,7 @@ body {
 }
 
 .toast {
+  pointer-events: none;
   position: fixed;
   bottom: 20px;
   right: 20px;
@@ -513,6 +514,21 @@ body {
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
   z-index: 100;
 }
+
+.comparison-code {
+  font: 600 0.95rem/1.6 monospace;
+  text-align: center;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.verification-panel {
+  padding: 14px;
+  background: var(--surface-alt);
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+.verification-panel p { margin-top: 8px; }
+.recipient-header, .card-details, .meta-val { overflow-wrap: anywhere; }
 
 @media print {
   body {

@@ -1,0 +1,74 @@
+.recipient-shell {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+.recipient-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+.card-loading {
+  background: #fff;
+  border: 1px solid #e5e1db;
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+  color: #615b52;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+.skeleton-shape {
+  background: #eeeae4;
+  border-radius: 8px;
+  height: 20px;
+  margin: 16px auto;
+}
+.skeleton-avatar { width: 64px; height: 64px; border-radius: 50%; }
+.skeleton-name { width: 60%; }
+.skeleton-details { height: 100px; }
+.recipient-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+.avatar-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 12px;
+}
+.recipient-header h1 {
+  margin: 0 0 4px;
+  font-size: 1.4rem;
+}
+.privacy-note {
+  margin-top: 16px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+.cta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+.cta-stack .btn {
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  padding: 12px 16px;
+}
+.error-box {
+  text-align: center;
+  color: var(--danger);
+  padding: 24px 12px;
+}
