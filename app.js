@@ -12,6 +12,8 @@
     whatsapp: document.getElementById('input-whatsapp'),
     linkedin: document.getElementById('input-linkedin'),
     format: document.getElementById('select-format'),
+    customUrl: document.getElementById('custom-url'),
+    customError: document.getElementById('err-custom-url'),
     uid: document.getElementById('input-uid'),
     regenUid: document.getElementById('btn-regen-uid'),
     btnSample: document.getElementById('btn-sample'),
@@ -254,20 +256,85 @@
 
   function setExportEnabled(enabled) {
     [els.btnDlPng, els.btnDlSvg, els.btnDlVcf, els.btnCopy, els.btnPrint].forEach(button => {
-      if (window.MeetQRButtons) window.MeetQRButtons.setDisabled(button, !enabled);
-      else button.disabled = !enabled;
+      const disabled = !enabled || (button === els.btnDlVcf && !currentVCard);
+      if (window.MeetQRButtons) window.MeetQRButtons.setDisabled(button, disabled);
+      else button.disabled = disabled;
     });
+  }
+
+  function clearPreview() {
+    els.qrFrame.classList.remove('has-qr');
+    els.statusBadge.textContent = 'Incomplete';
+    els.statusBadge.classList.remove('active');
+    els.payloadPreview.textContent = '—';
+    currentPayload = '';
+    currentVCard = '';
+    setExportEnabled(false);
+  }
+
+  let linkMode = false;
+  function setLinkMode(active) {
+    if (active === linkMode) return;
+    linkMode = active;
+    const shell = document.getElementById('app-shell');
+    if (active) shell.classList.add('link-mode');
+    else shell.classList.remove('link-mode');
+    const fields = document.getElementById('contact-fields');
+    fields.hidden = fields.disabled = active;
+    document.getElementById('custom-field').hidden = !active;
+    els.customUrl.disabled = !active;
+    els.customUrl.required = active;
+    document.getElementById('custom-preview').hidden = !active;
+    document.getElementById('form-heading').textContent = active ? 'Link details' : 'Contact Details';
+    document.getElementById('preview-heading').textContent = active ? 'Link QR' : 'Shareable Meeting QR';
+    if (!active) {
+      els.customUrl.value = '';
+      els.customError.textContent = '';
+      document.getElementById('destination-label').textContent = '';
+    }
+  }
+
+  function validHttpsLink(value) {
+    if (!/^https:\/\/[^/?#]/i.test(value) || /[\s\\\u0000-\u001f\u007f]/u.test(value)) return false;
+    try {
+      return Boolean(new URL(value).hostname);
+    } catch {
+      return false;
+    }
+  }
+
+  function updateLinkPreview(showErrors) {
+    const url = els.customUrl.value;
+    const valid = validHttpsLink(url);
+    const error = !valid && (url || showErrors) ? 'Please enter a valid HTTPS link' : '';
+    els.customError.textContent = error;
+    els.customUrl.ariaInvalid = error ? 'true' : 'false';
+    const destination = document.getElementById('destination-label');
+    destination.textContent = '';
+    if (!valid) {
+      clearPreview();
+      document.getElementById('qr-placeholder').textContent = 'Enter your HTTPS link to see its QR code.';
+      return false;
+    }
+    if (!renderPreview('', url)) {
+      document.getElementById('qr-placeholder').textContent = 'This address is too long for a QR. Try a shorter link.';
+      return false;
+    }
+    destination.textContent = url;
+    return true;
   }
 
   function updatePreview(showErrors, generate = false) {
     const revision = ++previewRevision;
-    const { valid, data } = validateForm(showErrors);
     const format = els.format.value;
     const signed = format === 'signed';
     const code = document.getElementById('badge-code');
     code.hidden = true;
     code.textContent = '';
     document.getElementById('signing-note').hidden = !signed;
+    setLinkMode(format === 'custom');
+    if (linkMode) return updateLinkPreview(showErrors);
+    const { valid, data } = validateForm(showErrors);
     const placeholder = document.getElementById('qr-placeholder');
     placeholder.textContent = 'Fill in the 4 fields to generate your unique QR code';
     const formatLabels = {
@@ -288,13 +355,7 @@
     els.cardLinkedin.textContent = data.linkedin || '—';
 
     if (!valid || signed) {
-      els.qrFrame.classList.remove('has-qr');
-      els.statusBadge.textContent = 'Incomplete';
-      els.statusBadge.classList.remove('active');
-      els.payloadPreview.textContent = '—';
-      currentPayload = '';
-      currentVCard = '';
-      setExportEnabled(false);
+      clearPreview();
       if (valid) {
         els.statusBadge.textContent = generate ? 'Signing…' : 'Ready to sign';
         placeholder.textContent = generate ? 'Signing in this browser…' : 'Select Generate Unique QR Code to sign this card.';
@@ -303,7 +364,7 @@
       return false;
     }
 
-    return renderPreview(data, buildPayload(data, format));
+    return renderPreview(buildVCard(data), buildPayload(data, format));
   }
 
   async function signPreview(data, revision) {
@@ -313,7 +374,7 @@
       if (revision !== previewRevision) return;
       const url = new URL('card.html', window.location.href);
       url.hash = result.hash;
-      if (renderPreview(data, url.href, true)) {
+      if (renderPreview(buildVCard(data), url.href, true)) {
         const code = document.getElementById('badge-code');
         code.textContent = 'Comparison code · ' + result.code;
         code.hidden = false;
@@ -326,8 +387,8 @@
     }
   }
 
-  function renderPreview(data, payload, signed = false) {
-    currentVCard = buildVCard(data);
+  function renderPreview(vcard, payload, signed = false) {
+    currentVCard = vcard;
     currentPayload = payload;
 
     try {
@@ -477,7 +538,7 @@
     }
   });
 
-  [els.name, els.mobile, els.whatsapp, els.linkedin, els.format].forEach((input) => {
+  [els.name, els.mobile, els.whatsapp, els.linkedin, els.format, els.customUrl].forEach((input) => {
     input.addEventListener('input', () => updatePreview(false));
     input.addEventListener('change', () => updatePreview(false));
   });
@@ -494,6 +555,11 @@
   });
 
   els.btnSample.addEventListener('click', () => {
+    if (linkMode) {
+      els.customUrl.value = 'https://www.arclo.in/links';
+      updatePreview(true);
+      return;
+    }
     els.format.value = 'vcard';
     els.name.value = 'Aarav Sharma';
     els.country.value = 'IN';
@@ -507,6 +573,11 @@
   });
 
   els.btnClear.addEventListener('click', () => {
+    if (linkMode) {
+      els.customUrl.value = '';
+      updatePreview(false);
+      return;
+    }
     els.form.reset();
     els.country.value = 'IN';
     updateCountryDisplay();
@@ -519,6 +590,7 @@
   });
 
   els.btnSaveProfile.addEventListener('click', () => {
+    if (linkMode) return;
     const { valid, data } = validateForm(true);
     if (!valid) return;
     const profiles = loadSavedProfiles().filter((p) => p.uid !== data.uid);
@@ -530,9 +602,10 @@
 
   els.btnDlPng.addEventListener('click', () => {
     if (!currentPayload) return;
+    const filename = linkMode ? 'link-qr.png' : `${safeSlug(els.name.value)}-qr.png`;
     els.qrCanvas.toBlob((blob) => {
       if (blob) {
-        downloadFile(`${safeSlug(els.name.value)}-qr.png`, blob, 'image/png');
+        downloadFile(filename, blob, 'image/png');
       }
     }, 'image/png');
   });
@@ -540,7 +613,8 @@
   els.btnDlSvg.addEventListener('click', () => {
     if (!currentPayload) return;
     const svg = window.MeetQR.renderToSVG(currentPayload, { margin: 4 });
-    downloadFile(`${safeSlug(els.name.value)}-qr.svg`, svg, 'image/svg+xml;charset=utf-8');
+    const filename = linkMode ? 'link-qr.svg' : `${safeSlug(els.name.value)}-qr.svg`;
+    downloadFile(filename, svg, 'image/svg+xml;charset=utf-8');
   });
 
   els.btnDlVcf.addEventListener('click', () => {
