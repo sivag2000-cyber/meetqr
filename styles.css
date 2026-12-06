@@ -304,16 +304,13 @@ body {
 .saved-panel table { min-width: 760px; }
 
 .promo-section {
-  max-width: 360px;
-  margin: 24px auto 0;
+  margin-top: 24px;
   text-align: center;
 }
-.promo-section h2 {
-  margin: 0 0 12px;
-  font-size: 1.15rem;
-  font-weight: 600;
+.promo-section figure {
+  max-width: 360px;
+  margin: 12px auto 0;
 }
-.promo-section figure { margin: 0; }
 .promo-section video {
   display: block;
   width: 100%;
