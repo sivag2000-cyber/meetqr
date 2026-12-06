@@ -15,6 +15,7 @@ export default defineConfig({
       input: {
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
         card: fileURLToPath(new URL('./card.html', import.meta.url)),
+        guide: fileURLToPath(new URL('./guide.html', import.meta.url)),
       },
     },
   },

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How to Create, Share and Verify a Contact QR Code | MeetQR</title>
+  <meta name="description" content="Learn how to make a vCard QR for a business card, save a contact offline, verify a signed contact card, and report a suspicious QR." />
+  <link rel="canonical" href="https://meetqr-omega.vercel.app/guide.html" />
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="How to share a contact by QR code | MeetQR" />
+  <meta property="og:description" content="A practical guide to offline vCards, signed contacts, privacy and safe scanning." />
+  <meta property="og:url" content="https://meetqr-omega.vercel.app/guide.html" />
+  <meta property="og:image" content="https://meetqr-omega.vercel.app/icons/meetqr-512.png" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="stylesheet" href="/src/app/globals.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="app-shell help-page">
+    <nav class="help-nav" aria-label="MeetQR"><a href="/"><img src="/icons/meetqr-192.png" width="32" height="32" alt="" />MeetQR</a><a href="/">Open QR maker</a></nav>
+    <article class="panel">
+      <h1>How to share a contact by QR code</h1>
+      <p>A contact QR code lets someone scan your details into their address book. MeetQR makes the code in your browser. Choose an offline vCard for a printed business card or a signed web card when the recipient wants to check who shared it.</p>
+      <nav class="guide-link help-jumps" aria-label="On this page"><a href="#make">Make a QR</a><a href="#privacy">Privacy</a><a href="#verify">Verify a card</a><a href="#report">Report misuse</a></nav>
+
+      <section aria-labelledby="make">
+        <h2 id="make">How do I make a QR code for a business card?</h2>
+        <ol>
+          <li>Open the <a href="/">contact QR maker</a> and keep <strong>vCard 3.0 (offline)</strong> selected.</li>
+          <li>Enter your name, select the country for your mobile number, and fill in your WhatsApp name and LinkedIn profile. Check the preview.</li>
+          <li>Download the SVG for a printed card or the PNG for a slide. Scan a test copy and check the contact before sharing it.</li>
+        </ol>
+      </section>
+      <section aria-labelledby="offline">
+        <h2 id="offline">Can someone save my contact without internet access?</h2>
+        <p>Yes. A vCard QR contains the contact details themselves. A compatible phone camera or scanner can read the code offline and offer to save the contact. A signed HTTPS card needs internet access to open the verification page.</p>
+      </section>
+      <section aria-labelledby="privacy">
+        <h2 id="privacy">Who can see my contact details?</h2>
+        <p>Anyone with the QR or its link can read and copy the details you include. MeetQR generates the QR locally. If you choose <strong>Save Profile</strong>, that browser keeps the profile on your device. Clearing this site's browser data removes local profiles and signing keys. Copies already shared remain readable.</p>
+        <p>For a web card, the details follow the <strong>#</strong> in the link. A browser leaves that part out of its request to the host. The hosting provider still receives ordinary page requests. Sharing the full link with another app gives that app the link, and saving to a synced address book may send the contact to the recipient's provider.</p>
+      </section>
+      <section aria-labelledby="verify">
+        <h2 id="verify">How do I verify a signed contact card?</h2>
+        <p>Open the card and look for <strong>Signature valid</strong>. Compare the entire grouped code with the sender in person or call a number you already know. A valid signature shows that the signed details match the signing key. Anyone can create their own key and claim a name.</p>
+        <p>The WhatsApp shortcut uses the number supplied on the card. Use a previously trusted channel before sending money or sharing sensitive information.</p>
+      </section>
+      <section aria-labelledby="safe-use">
+        <h2 id="safe-use">What is responsible use of MeetQR?</h2>
+        <p>Share your own contact details or information you have permission to distribute. Do not use MeetQR for impersonation, fraud, harassment, threats, incitement to violence or targeting a community with hate. Respect the rights of the people whose details you share and the laws that apply where you use the code.</p>
+        <p>A custom-link QR opens the destination chosen by its creator. Check the website name shown by your scanner before visiting. HTTPS protects the connection, but a fraudulent site can use it too.</p>
+      </section>
+      <section aria-labelledby="report">
+        <h2 id="report">How do I report a suspicious or abusive QR code?</h2>
+        <p>If a code targets a person or community, avoid forwarding it. Use the report or block option in the app where you received it. For a printed code, notify the venue or organizer. For an external site, report it to that site's host. Preserve the time and where you found it, and share evidence privately with the appropriate provider or authority.</p>
+        <p><strong>In India</strong>, use the <a href="https://cybercrime.gov.in/" rel="noreferrer">National Cyber Crime Reporting Portal</a>. For online financial fraud, call <a href="tel:1930">1930</a> promptly. Elsewhere, use your local cybercrime reporting service. If someone is in immediate danger, contact local emergency services.</p>
+        <p>For abuse involving the MeetQR site hosted on Vercel, use <a href="https://vercel.com/abuse" rel="noreferrer">Vercel's abuse form</a>. Open the form yourself and choose what evidence to share. MeetQR cannot withdraw printed or downloaded codes or erase copies on someone else's device.</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>
