@@ -71,8 +71,17 @@ body {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
+
+#install-help {
+  margin: auto;
+  width: min(26rem, calc(100% - 2rem));
+  color: var(--text);
+}
+#install-help p { margin: 0.9rem 0; }
+#install-help::backdrop { background: color-mix(in srgb, var(--text) 40%, transparent); }
 
 .main-grid {
   display: grid;
