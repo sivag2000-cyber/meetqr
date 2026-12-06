@@ -336,6 +336,22 @@ body {
 }
 .site-share .panel-desc { margin-bottom: 6px; }
 .site-share a { text-decoration: underline; text-underline-offset: 0.18em; }
+.guide-link a, .help-page article a { text-decoration: underline; text-underline-offset: 0.18em; }
+.field-hint.guide-link a { display: inline-block; padding-block: 0.25rem; }
+.guide-link a:focus-visible, .help-page a:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.site-help, .help-nav, .help-jumps { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+.site-help { margin-top: 1.5rem; font-size: 0.9rem; }
+.help-page { max-width: 52rem; }
+.help-nav { justify-content: space-between; margin-bottom: 1.25rem; }
+.help-nav a { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+.help-nav img { border-radius: 0.4rem; }
+.help-page article { padding: clamp(1.25rem, 5vw, 3rem); }
+.help-page h1 { font-size: clamp(1.65rem, 4vw, 2.45rem); font-weight: 650; line-height: 1.15; }
+.help-page article p, .help-jumps { margin-top: 0.8rem; }
+.help-page article section { margin-top: 2rem; }
+.help-page ol { list-style: decimal; padding-left: 1.5rem; }
+.help-page li + li { margin-top: 0.4rem; }
+#destination-host { overflow-wrap: anywhere; }
 @media (max-width: 520px) {
   .site-share { text-align: center; }
 }

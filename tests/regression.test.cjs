@@ -28,17 +28,26 @@ test('custom links work with an empty contact and preserve the exact HTTPS text'
   await input.dispatch('input');
   const payload = e.get('payload-preview').textContent;
   assert.equal(decode(context.MeetQR.generate(payload)), input.value);
+  assert.equal(e.get('destination-host').textContent, 'example.org');
+  assert.equal(e.get('destination-host-row').hidden, false);
   assert.equal(e.get('input-uid').value, '');
   assert.equal(e.get('btn-dl-vcf').disabled, true);
   await e.get('btn-dl-vcf').click();
   assert.equal(downloads.length, 0);
-  for (const bad of ['http://example.org', 'example.org', 'https:///foo', 'https://bad host', 'https://']) {
+  for (const bad of ['http://example.org', 'example.org', 'https:///foo', 'https://bad host', 'https://',
+    'https://guest@example.org/', 'https://@example.org/', 'https://example.org/\u202Etest']) {
     input.value = bad;
     await input.dispatch('input');
     assert.equal(e.get('err-custom-url').textContent, 'Please enter a valid HTTPS link');
     assert.equal(e.get('btn-dl-png').disabled, true);
     assert.equal(e.get('payload-preview').textContent, '—');
+    assert.equal(e.get('destination-host').textContent, '');
+    assert.equal(e.get('destination-host-row').hidden, true);
   }
+  input.value = 'https://example.org:8443/@team/नमस्ते?who=a@b';
+  await input.dispatch('input');
+  assert.equal(e.get('destination-host').textContent, 'example.org:8443');
+  assert.equal(e.get('payload-preview').textContent, input.value);
 });
 
 for (const format of ['https', 'vcard', 'mecard', 'url', 'text', 'json']) {

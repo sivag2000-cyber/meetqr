@@ -294,24 +294,29 @@
     }
   }
 
-  function validHttpsLink(value) {
-    if (!/^https:\/\/[^/?#]/i.test(value) || /[\s\\\u0000-\u001f\u007f]/u.test(value)) return false;
+  function parseCustomLink(value) {
+    const authority = /^https:\/\/([^/?#]+)/i.exec(value);
+    if (!authority || authority[1].includes('@') || /[\s\\\u0000-\u001f\u007f\p{Bidi_Control}]/u.test(value)) return null;
     try {
-      return Boolean(new URL(value).hostname);
+      return new URL(value);
     } catch {
-      return false;
+      return null;
     }
   }
 
   function updateLinkPreview(showErrors) {
     const url = els.customUrl.value;
-    const valid = validHttpsLink(url);
-    const error = !valid && (url || showErrors) ? 'Please enter a valid HTTPS link' : '';
+    const parsed = parseCustomLink(url);
+    const error = !parsed && (url || showErrors) ? 'Please enter a valid HTTPS link' : '';
     els.customError.textContent = error;
     els.customUrl.ariaInvalid = error ? 'true' : 'false';
     const destination = document.getElementById('destination-label');
+    const hostRow = document.getElementById('destination-host-row');
+    const host = document.getElementById('destination-host');
+    hostRow.hidden = true;
+    host.textContent = '';
     destination.textContent = '';
-    if (!valid) {
+    if (!parsed) {
       clearPreview();
       document.getElementById('qr-placeholder').textContent = 'Enter your HTTPS link to see its QR code.';
       return false;
@@ -321,6 +326,8 @@
       return false;
     }
     destination.textContent = url;
+    host.textContent = parsed.host;
+    hostRow.hidden = false;
     return true;
   }
 
