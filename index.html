@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fafaf9" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <title>MeetQR — Meeting Contact QR Code Generator</title>
 </head>
 <body>
@@ -19,6 +22,9 @@
       <div class="header-actions">
         <button type="button" id="btn-sample" class="btn btn-ghost">Load Sample</button>
         <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
+        <span id="install-action" hidden>
+          <button type="button" id="btn-install" class="btn btn-secondary">Install MeetQR</button>
+        </span>
       </div>
     </header>
 
@@ -214,6 +220,13 @@
   </div>
 
   <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
+  <dialog id="install-help" class="panel no-print" aria-labelledby="install-heading">
+    <h2 id="install-heading">Install MeetQR</h2>
+    <p><strong>iPhone or iPad</strong><br />In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</p>
+    <p><strong>Android</strong><br />In Chrome, open the menu, then choose Add to home screen or Install app.</p>
+    <p><strong>Computer</strong><br />In Chrome or Edge, choose the install option in the address bar or browser menu. In Safari on Mac, choose File → Add to Dock.</p>
+    <button type="button" id="install-done" class="btn btn-secondary">Done</button>
+  </dialog>
 
   <script type="module" src="/src/main.tsx"></script>
 </body>
