@@ -44,17 +44,8 @@ body {
 }
 
 .brand-icon {
-  width: 44px;
   flex-shrink: 0;
-  height: 44px;
   border-radius: 10px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 1rem;
-  letter-spacing: 0.04em;
 }
 
 .app-header h1 {
@@ -328,6 +319,26 @@ body {
   object-fit: contain;
 }
 .promo-section figcaption { margin: 12px 0 0; }
+
+.site-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 24px;
+  margin-top: 24px;
+}
+.site-share img {
+  width: 185px;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.site-share .panel-desc { margin-bottom: 6px; }
+.site-share a { text-decoration: underline; text-underline-offset: 0.18em; }
+@media (max-width: 520px) {
+  .site-share { text-align: center; }
+}
 
 .preview-header {
   display: flex;

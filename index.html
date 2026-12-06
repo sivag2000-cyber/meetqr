@@ -4,15 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#fafaf9" />
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://meetqr-omega.vercel.app/" />
+  <meta property="og:title" content="MeetQR — Your contact, one scan away." />
+  <meta property="og:description" content="Create a QR code for the contact details you choose to share." />
+  <meta property="og:image" content="https://meetqr-omega.vercel.app/icons/meetqr-512.png" />
+  <meta property="og:image:alt" content="MeetQR’s orange QR logo" />
+  <meta name="twitter:card" content="summary" />
   <title>MeetQR — Meeting Contact QR Code Generator</title>
 </head>
 <body>
   <div class="app-shell" id="app-shell">
     <header class="app-header no-print">
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">QR</div>
+        <img class="brand-icon" src="/icons/meetqr-192.png" width="44" height="44" alt="" />
         <div>
           <h1>MeetQR</h1>
           <p class="subtitle">Your contact, one scan away.</p>
@@ -22,6 +30,7 @@
       <div class="header-actions">
         <button type="button" id="btn-sample" class="btn btn-ghost">Load Sample</button>
         <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
+        <a class="btn btn-ghost" href="#share-meetqr">Share MeetQR</a>
         <span id="install-action" hidden>
           <button type="button" id="btn-install" class="btn btn-secondary">Install MeetQR</button>
         </span>
@@ -216,6 +225,14 @@
         <span class="local-note">On this device · up to 10 profiles</span>
       </div>
       <div id="saved-list"></div>
+    </section>
+    <section class="panel site-share no-print" id="share-meetqr" tabindex="-1" aria-labelledby="share-heading">
+      <img src="/meetqr-website-qr.png" width="185" height="185" alt="QR code for the MeetQR website" />
+      <div>
+        <h2 id="share-heading">Share MeetQR</h2>
+        <p class="panel-desc">Scan to open the QR maker on another phone.</p>
+        <a href="https://meetqr-omega.vercel.app/">meetqr-omega.vercel.app</a>
+      </div>
     </section>
   </div>
 
