@@ -71,6 +71,15 @@ MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs
 
 The PNG export is at least 1,200 pixels wide. The suggested minimum print width keeps each QR square at 0.4 mm or more, and the whole code at 2 cm or more.
 
+## Search and AI discovery
+
+The public address lives in `site/site.json`. The build puts it into every page, `robots.txt`, `sitemap.xml` and `llms.txt`. When the address changes, also update `PRODUCTION_CARD_URL` in `app.js` (a test checks that they match) and replace `public/meetqr-website-qr.png`, which encodes the old address. Keep the old address online, because shared web cards point to it.
+
+- Update `lastmod` in `site/sitemap.xml` and `dateModified` in a guide only when that page's content changes.
+- When adding a page, add it to `vite.config.ts`, `site/sitemap.xml` and `site/llms.txt`.
+- `robots.txt` allows every crawler. `card.html` stays out of search through its `noindex` tag, because it shows shared contacts.
+- `llms.txt` is optional. Google ignores it.
+
 ## Development checks
 
 The static build bundles React, TanStack Table, shadcn/ui and `libphonenumber-js` locally. It makes no external lookup when processing a contact or searching the table. The test-only `jsqr` dependency independently decodes the generated QR payloads.

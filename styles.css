@@ -48,6 +48,11 @@ body {
   border-radius: 10px;
 }
 
+.brand-name {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
 .app-header h1 {
   margin: 0;
   font-size: 1.35rem;
@@ -383,6 +388,17 @@ body {
 .help-page article section { margin-top: 2rem; }
 .help-page ol { list-style: decimal; padding-left: 1.5rem; }
 .help-page li + li { margin-top: 0.4rem; }
+.help-page article h2, .questions h2 { font-size: 1.2rem; font-weight: 650; }
+.table-scroll { margin-top: 0.8rem; overflow-x: auto; }
+.table-scroll table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 0.92rem; }
+.table-scroll th, .table-scroll td { padding: 0.55rem 0.75rem 0.55rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.table-scroll th { font-weight: 600; }
+.table-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.questions { margin-top: 24px; }
+.questions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem 2rem; margin-top: 1rem; }
+.questions h3 { margin: 0 0 0.25rem; font-size: 1rem; font-weight: 600; }
+.questions p { margin: 0; color: var(--text-muted); }
+.questions a { color: var(--text); text-decoration: underline; text-underline-offset: 0.18em; }
 #destination-host { overflow-wrap: anywhere; }
 @media (max-width: 520px) {
   .site-share { text-align: center; }

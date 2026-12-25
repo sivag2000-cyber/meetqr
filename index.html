@@ -1,22 +1,57 @@
 <!DOCTYPE html>
-<html lang="en" itemscope itemtype="https://schema.org/WebSite">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#fafaf9" />
   <meta name="description" content="Create a contact QR code with MeetQR. Share an offline vCard, download a QR for your business card, or create a signed contact link. No sign-up required." />
-  <link rel="canonical" href="https://meetqr-omega.vercel.app/" />
-  <meta itemprop="url" content="https://meetqr-omega.vercel.app/" />
+  <link rel="canonical" href="%SITE_URL%/" />
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://meetqr-omega.vercel.app/" />
+  <meta property="og:url" content="%SITE_URL%/" />
   <meta property="og:title" content="MeetQR — Your contact, one scan away." />
   <meta property="og:description" content="Create a QR code for the contact details you choose to share." />
-  <meta property="og:image" content="https://meetqr-omega.vercel.app/icons/meetqr-512.png" />
-  <meta property="og:image:alt" content="MeetQR’s orange QR logo" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="%SITE_URL%/meetqr-share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MeetQR, a free contact QR code generator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "%SITE_URL%/#website",
+        "name": "MeetQR",
+        "url": "%SITE_URL%/",
+        "inLanguage": "en"
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "%SITE_URL%/#app",
+        "name": "MeetQR",
+        "url": "%SITE_URL%/",
+        "description": "A free contact QR code generator that runs in the browser. It makes vCard, MECARD and web card QR codes for business cards, event badges and meetings.",
+        "image": "%SITE_URL%/icons/meetqr-512.png",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "featureList": [
+          "Offline vCard QR codes",
+          "PNG, SVG and .vcf downloads",
+          "Printable badge",
+          "Signed web contact cards",
+          "Contacts saved on the device, not on a server"
+        ]
+      }
+    ]
+  }
+  </script>
   <title>Contact QR Code Generator for vCards and Business Cards | MeetQR</title>
 </head>
 <body>
@@ -25,8 +60,8 @@
       <div class="brand">
         <img class="brand-icon" src="/icons/meetqr-192.png" width="44" height="44" alt="" />
         <div>
-          <h1 itemprop="name">MeetQR</h1>
-          <p class="subtitle">Your contact, one scan away.</p>
+          <p class="brand-name"><strong>MeetQR</strong> · Your contact, one scan away.</p>
+          <h1>Free contact QR code generator</h1>
           <p class="subtitle">MeetQR creates your QR and stores saved profiles in this browser. Anyone with the QR or link can read the details you share.</p>
         </div>
       </div>
@@ -273,11 +308,41 @@
       <div>
         <h2 id="share-heading">Share MeetQR</h2>
         <p class="panel-desc">Scan to open the QR maker on another phone.</p>
-        <a href="https://meetqr-omega.vercel.app/">meetqr-omega.vercel.app</a>
+        <a href="%SITE_URL%/">%SITE_URL%</a>
+      </div>
+    </section>
+    <section class="panel questions no-print" aria-labelledby="questions-heading">
+      <h2 id="questions-heading">Questions about contact QR codes</h2>
+      <div class="questions-grid">
+        <div>
+          <h3>What is MeetQR?</h3>
+          <p>MeetQR is a free website that turns your contact details into a QR code. Someone scans it with a phone and can save you as a contact. Use it on a business card, an event badge or your phone screen.</p>
+        </div>
+        <div>
+          <h3>Do I need an account?</h3>
+          <p>No. You can create, download and print a contact QR code without signing up or paying.</p>
+        </div>
+        <div>
+          <h3>Does the QR code expire?</h3>
+          <p>An offline contact code does not expire, because your details are inside the code. It keeps working without MeetQR. A web card opens a page, so it needs this site to be online.</p>
+        </div>
+        <div>
+          <h3>Can I change my details after printing?</h3>
+          <p>No. The printed code keeps the details it was made with. If your number or job changes, make a new code and replace the old one.</p>
+        </div>
+        <div>
+          <h3>How large should I print it?</h3>
+          <p>Print a code with your name, number and WhatsApp link at least 2.5 cm wide. Allow 3 cm if you add your job title, company and email. MeetQR shows the size for your code. See <a href="/contact-qr-types.html#size">print sizes by contact type</a>.</p>
+        </div>
+        <div>
+          <h3>Where are my details stored?</h3>
+          <p>MeetQR makes the code in your browser and does not send your details to a MeetQR server. If you save a profile, it stays in this browser. Anyone who has your code can read what is in it. <a href="/privacy.html">Read about privacy</a>.</p>
+        </div>
       </div>
     </section>
     <footer class="guide-link site-help no-print">
       <a href="/guide.html">How to create, share and verify a contact QR code</a>
+      <a href="/contact-qr-types.html">Compare contact QR types</a>
       <a href="/guide.html#report">Report QR misuse</a>
       <a href="/privacy.html">Privacy</a>
     </footer>

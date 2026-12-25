@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://meetqr-omega.vercel.app/sitemap.xml
