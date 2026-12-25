@@ -2,7 +2,8 @@
 // payloads, plus every contact format. It needs no DOM, so a server can use it.
 //
 // A contact is { uid, name, mobile, whatsappLink, whatsapp, email, company,
-// title, website, linkedin }. Only name and mobile are required.
+// title, website, linkedin }. Only name and mobile are required. ID cards also
+// set workPhone (the number is an office line) and note.
 (function (global) {
   'use strict';
 
@@ -101,12 +102,13 @@
       `N:${escapeVCard(rest.join(' '))};${escapeVCard(firstName)};;;`,
       data.company && `ORG:${escapeVCard(data.company)}`,
       data.title && `TITLE:${escapeVCard(data.title)}`,
-      `TEL;TYPE=CELL:${data.mobile}`,
+      `TEL;TYPE=${data.workPhone ? 'WORK' : 'CELL'}:${data.mobile}`,
       data.email && `EMAIL:${escapeVCard(data.email)}`,
       data.website && `URL:${data.website}`,
       data.linkedin && `URL:${data.linkedin}`,
       whatsappUrl(data) && `URL:${whatsappUrl(data)}`,
       data.whatsapp && `NOTE:${escapeVCard(`WhatsApp: ${data.whatsapp}`)}`,
+      data.note && `NOTE:${escapeVCard(data.note)}`,
       'END:VCARD',
     ].filter(Boolean).join('\r\n');
   }

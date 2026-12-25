@@ -6,12 +6,15 @@
 - The default code is an offline vCard: the contact details are inside the code, so it does not expire and can be read without internet access.
 - Codes are static. To change the details, make a new code.
 - Downloads: PNG, SVG and .vcf. A badge can be printed from the page.
+- Visiting cards (89 × 51 mm) and photo ID cards for staff, students, members and events (54 × 86 mm) can be saved as print-ready PDFs for a local print shop. Not for government IDs.
 - Contact details are not sent to a MeetQR server. Saved profiles stay in the user's browser, up to 100.
 - Codes are encoded, not encrypted. Anyone with a code can read the details in it.
 
 ## Pages
 
 - [Contact QR maker](%SITE_URL%/): create, download and print a contact QR code
+- [Visiting card maker](%SITE_URL%/visiting-card.html): design a two-sided visiting card with a contact QR code and save a print PDF
+- [ID card maker](%SITE_URL%/id-card.html): design a photo ID card with an office contact QR code and save a print PDF
 - [How to share a contact by QR code](%SITE_URL%/guide.html): steps, offline use, checking a signed card, reporting misuse
 - [vCard, MECARD or web card](%SITE_URL%/contact-qr-types.html): how the contact QR types differ, with print sizes measured with MeetQR
 - [Privacy](%SITE_URL%/privacy.html): what stays on the device and what others can see

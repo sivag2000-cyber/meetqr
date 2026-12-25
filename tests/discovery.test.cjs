@@ -5,7 +5,7 @@ const test = require('node:test');
 const { openPage, root } = require('./page-harness.cjs');
 
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const pages = { 'index.html': '/', 'guide.html': '/guide.html', 'contact-qr-types.html': '/contact-qr-types.html', 'privacy.html': '/privacy.html' };
+const pages = { 'index.html': '/', 'visiting-card.html': '/visiting-card.html', 'id-card.html': '/id-card.html', 'guide.html': '/guide.html', 'contact-qr-types.html': '/contact-qr-types.html', 'privacy.html': '/privacy.html' };
 
 test('every public page can be found, and shared contacts stay out of search', () => {
   const sitemap = read('site/sitemap.xml');
@@ -24,7 +24,7 @@ test('every public page can be found, and shared contacts stay out of search', (
   }
   assert.equal(titles.size, Object.keys(pages).length);
   assert.match(read('card.html'), /<meta name="robots" content="noindex, nofollow" \/>/);
-  assert.doesNotMatch(sitemap + summary, /card\.html/);
+  assert.doesNotMatch(sitemap + summary, /\/card\.html/);
 });
 
 test('the site address is set in one place', () => {

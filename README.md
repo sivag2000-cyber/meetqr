@@ -71,6 +71,20 @@ MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs
 
 The PNG export is at least 1,200 pixels wide. The suggested minimum print width keeps each QR square at 0.4 mm or more, and the whole code at 2 cm or more.
 
+## Visiting cards and ID cards
+
+`visiting-card.html` and `id-card.html` make two-sided cards and save them as PDFs for a print shop. `cards.js` holds the layouts and needs no page; `print.js` runs the two pages.
+
+- Each card is one list of shapes in millimetres. The preview (SVG) and the PDF both draw from it, so they match.
+- Sizes: visiting card 89 × 51 mm, ID card 54 × 86 mm, each with 3 mm bleed. Colours are CMYK, text is outlined, and QR codes are 100% black. Logos and photos stay RGB.
+- QR squares must be at least 0.4 mm wide, or the page refuses to save.
+- An ID card's QR code carries the office number, not the holder's own. Layouts must not resemble government IDs.
+- Outlined text uses the Figtree files in `fonts/`, which cover English letters only. Other scripts need a shaping engine such as HarfBuzz.
+- The fonts are inlined in the script because the security policy blocks network requests.
+- After changing a layout, run `node site/make-card-images.mjs` to redraw the two cards on the home page.
+
+The header and footer of every page are in `site/header.html` and `site/footer.html`.
+
 ## Search and AI discovery
 
 The public address lives in `site/site.json`. The build puts it into every page, `robots.txt`, `sitemap.xml` and `llms.txt`. When the address changes, also update `PRODUCTION_CARD_URL` in `app.js` (a test checks that they match) and replace `public/meetqr-website-qr.png`, which encodes the old address. Keep the old address online, because shared web cards point to it.

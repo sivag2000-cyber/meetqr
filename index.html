@@ -45,6 +45,7 @@
           "Offline vCard QR codes",
           "PNG, SVG and .vcf downloads",
           "Printable badge",
+          "Visiting card and ID card PDFs for print shops",
           "Signed web contact cards",
           "Contacts saved on the device, not on a server"
         ]
@@ -55,25 +56,21 @@
   <title>Contact QR Code Generator for vCards and Business Cards | MeetQR</title>
 </head>
 <body>
+  <!-- site:header -->
+  <div class="band band-tool no-print"><div class="band-in">
+    <div>
+      <h1>Free contact QR code generator</h1>
+      <p>Make a code that saves your number to someone’s phone. Print it, wear it, or put it on a visiting card.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="btn-sample" class="btn btn-ghost">Load Sample</button>
+      <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
+      <span id="install-action" hidden>
+        <button type="button" id="btn-install" class="btn btn-ghost">Install MeetQR</button>
+      </span>
+    </div>
+  </div></div>
   <div class="app-shell" id="app-shell">
-    <header class="app-header no-print">
-      <div class="brand">
-        <img class="brand-icon" src="/icons/meetqr-192.png" width="44" height="44" alt="" />
-        <div>
-          <p class="brand-name"><strong>MeetQR</strong> · Your contact, one scan away.</p>
-          <h1>Free contact QR code generator</h1>
-          <p class="subtitle">MeetQR creates your QR and stores saved profiles in this browser. Anyone with the QR or link can read the details you share.</p>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button type="button" id="btn-sample" class="btn btn-ghost">Load Sample</button>
-        <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
-        <a class="btn btn-ghost" href="#share-meetqr">Share MeetQR</a>
-        <span id="install-action" hidden>
-          <button type="button" id="btn-install" class="btn btn-secondary">Install MeetQR</button>
-        </span>
-      </div>
-    </header>
 
     <main class="main-grid">
       <!-- Left: Input Form -->
@@ -275,6 +272,8 @@
           <button type="button" id="btn-print" class="btn btn-ghost" disabled>Print Badge</button>
         </div>
 
+        <button type="button" id="btn-visiting-card" class="to-card no-print" hidden>Put these details on a visiting card</button>
+
         <p id="print-hint" class="field-hint no-print" hidden></p>
 
         <details class="payload-details no-print">
@@ -283,15 +282,19 @@
         </details>
       </section>
     </main>
-    <section class="panel promo-section no-print" aria-labelledby="promo-heading">
-      <h2 id="promo-heading">See how it works</h2>
-      <figure>
-        <video src="/meetqr-promo.mp4" width="1080" height="1920"
-          controls playsinline preload="metadata" aria-labelledby="promo-heading" aria-describedby="promo-caption">
-          <a href="/meetqr-promo.mp4">Watch the MeetQR video</a>
-        </video>
-        <figcaption class="panel-desc" id="promo-caption">34 seconds. No sign-up, no server storage.</figcaption>
-      </figure>
+    <section class="card-links no-print" id="cards" aria-labelledby="cards-heading">
+      <div>
+        <h2 id="cards-heading">Put your code on a card</h2>
+        <p>Type your details, choose a layout and save a PDF. Any local print shop can print from it.</p>
+      </div>
+      <a href="/visiting-card.html">
+        <img src="/cards/visiting-card.svg" width="890" height="510" alt="" />
+        <span><strong>Make a visiting card</strong> 89 × 51 mm, printed on both sides</span>
+      </a>
+      <a href="/id-card.html">
+        <img src="/cards/id-card.svg" width="860" height="540" alt="" />
+        <span><strong>Make an ID card</strong> For staff, students, members and events</span>
+      </a>
     </section>
     <section class="panel saved-panel no-print" id="saved-section" aria-labelledby="saved-heading">
       <div class="saved-heading">
@@ -303,13 +306,30 @@
       </div>
       <div id="saved-list"></div>
     </section>
-    <section class="panel site-share no-print" id="share-meetqr" tabindex="-1" aria-labelledby="share-heading">
-      <img src="/meetqr-website-qr.png" width="185" height="185" alt="QR code for the MeetQR website" />
+    <section class="panel how no-print" aria-labelledby="promo-heading">
       <div>
-        <h2 id="share-heading">Share MeetQR</h2>
-        <p class="panel-desc">Scan to open the QR maker on another phone.</p>
-        <a href="%SITE_URL%/">%SITE_URL%</a>
+        <h2 id="promo-heading">See how it works</h2>
+        <ol>
+          <li>Enter your name and mobile number. Add your job, email or website if you want to share them.</li>
+          <li>Download the code, or put it on a visiting card or ID card.</li>
+          <li>Someone points their phone camera at it and saves your contact.</li>
+        </ol>
+        <div class="site-share" id="share-meetqr" tabindex="-1">
+          <img src="/meetqr-website-qr.png" width="132" height="132" alt="QR code for the MeetQR website" />
+          <div>
+            <h3>Share MeetQR</h3>
+            <p>Scan to open the QR maker on another phone.</p>
+            <a href="%SITE_URL%/">%SITE_URL%</a>
+          </div>
+        </div>
       </div>
+      <figure>
+        <video src="/meetqr-promo.mp4" poster="/meetqr-promo.jpg" width="1080" height="1920"
+          controls playsinline preload="none" aria-labelledby="promo-heading" aria-describedby="promo-caption">
+          <a href="/meetqr-promo.mp4">Watch the MeetQR video</a>
+        </video>
+        <figcaption id="promo-caption">34 seconds. No sign-up, no server storage.</figcaption>
+      </figure>
     </section>
     <section class="panel questions no-print" aria-labelledby="questions-heading">
       <h2 id="questions-heading">Questions about contact QR codes</h2>
@@ -331,6 +351,10 @@
           <p>No. The printed code keeps the details it was made with. If your number or job changes, make a new code and replace the old one.</p>
         </div>
         <div>
+          <h3>Can I make a visiting card or ID card?</h3>
+          <p>Yes. The <a href="/visiting-card.html">visiting card maker</a> and <a href="/id-card.html">ID card maker</a> put the code on a finished card. You save a PDF and take it to a print shop near you.</p>
+        </div>
+        <div>
           <h3>How large should I print it?</h3>
           <p>Print a code with your name, number and WhatsApp link at least 2.5 cm wide. Allow 3 cm if you add your job title, company and email. MeetQR shows the size for your code. See <a href="/contact-qr-types.html#size">print sizes by contact type</a>.</p>
         </div>
@@ -340,13 +364,8 @@
         </div>
       </div>
     </section>
-    <footer class="guide-link site-help no-print">
-      <a href="/guide.html">How to create, share and verify a contact QR code</a>
-      <a href="/contact-qr-types.html">Compare contact QR types</a>
-      <a href="/guide.html#report">Report QR misuse</a>
-      <a href="/privacy.html">Privacy</a>
-    </footer>
   </div>
+  <!-- site:footer -->
 
   <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden><span id="toast-text"></span><button type="button" id="toast-undo" hidden>Undo</button></div>
   <dialog id="install-help" class="panel no-print" aria-labelledby="install-heading">

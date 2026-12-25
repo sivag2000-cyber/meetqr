@@ -46,6 +46,7 @@
     btnDlVcf: document.getElementById('btn-dl-vcf'),
     btnCopy: document.getElementById('btn-copy'),
     btnPrint: document.getElementById('btn-print'),
+    btnVisitingCard: document.getElementById('btn-visiting-card'),
     toast: document.getElementById('toast'),
     toastText: document.getElementById('toast-text'),
     toastUndo: document.getElementById('toast-undo'),
@@ -183,6 +184,7 @@
       if (window.MeetQRButtons) window.MeetQRButtons.setDisabled(button, disabled);
       else button.disabled = disabled;
     });
+    els.btnVisitingCard.hidden = !enabled || !currentVCard;
   }
 
   function clearPreview() {
@@ -553,6 +555,15 @@
     els.uid.value = generateUniqueId();
     updatePreview(false);
     showToast('Generated new unique ID');
+  });
+
+  // The card page reads these details once and removes them.
+  els.btnVisitingCard.addEventListener('click', () => {
+    const { data } = validateForm(false, currentFormat());
+    try {
+      sessionStorage.setItem('meetqr_card_details', JSON.stringify(data));
+    } catch { /* The card page opens empty instead. */ }
+    window.location.href = '/visiting-card.html';
   });
 
   els.btnSample.addEventListener('click', () => {

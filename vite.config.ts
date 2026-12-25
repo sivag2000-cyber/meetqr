@@ -18,6 +18,8 @@ export default defineConfig({
         card: fileURLToPath(new URL('./card.html', import.meta.url)),
         privacy: fileURLToPath(new URL('./privacy.html', import.meta.url)),
         types: fileURLToPath(new URL('./contact-qr-types.html', import.meta.url)),
+        visiting: fileURLToPath(new URL('./visiting-card.html', import.meta.url)),
+        id: fileURLToPath(new URL('./id-card.html', import.meta.url)),
         guide: fileURLToPath(new URL('./guide.html', import.meta.url)),
       },
     },
