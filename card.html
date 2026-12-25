@@ -9,7 +9,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:title" content="MeetQR — Contact card" />
   <meta property="og:description" content="Open this contact card to review the details shared with you." />
-  <meta property="og:image" content="https://meetqr-omega.vercel.app/icons/meetqr-512.png" />
+  <meta property="og:image" content="%SITE_URL%/icons/meetqr-512.png" />
   <meta property="og:image:alt" content="MeetQR’s orange QR logo" />
   <meta name="twitter:card" content="summary" />
   <title>MeetQR — Save Contact</title>
@@ -36,6 +36,7 @@
         <div class="recipient-header">
           <div class="avatar-circle" id="r-avatar">?</div>
           <h1 id="r-name"></h1>
+          <p id="r-role-row" hidden><span id="r-role"></span></p>
           <p class="subtitle">Review details below and approve to save to your contacts</p>
         </div>
 
@@ -48,18 +49,27 @@
             <button type="button" id="copy-code" class="btn btn-secondary">Copy comparison code</button>
           </div>
           <p id="confirm-guide"></p>
-          <p>WhatsApp uses the number on this card. MeetQR never asks for payment.</p>
+          <p id="whatsapp-note">WhatsApp uses the number on this card.</p>
+          <p>MeetQR never asks for payment.</p>
         </section>
         <ul class="card-meta">
-          <li>
+          <li id="r-mobile-link-row">
             <span class="meta-label">Mobile</span>
             <span class="meta-val"><a id="r-mobile-link" href="#">—</a></span>
           </li>
-          <li>
-            <span class="meta-label">WhatsApp</span>
+          <li id="r-email-link-row" hidden>
+            <span class="meta-label">Email</span>
+            <span class="meta-val"><a id="r-email-link" href="#"></a></span>
+          </li>
+          <li id="r-website-link-row" hidden>
+            <span class="meta-label">Website</span>
+            <span class="meta-val meta-link"><a id="r-website-link" href="#" target="_blank" rel="noopener noreferrer"></a></span>
+          </li>
+          <li id="r-whatsapp-row">
+            <span class="meta-label">WhatsApp name</span>
             <span class="meta-val" id="r-whatsapp">—</span>
           </li>
-          <li>
+          <li id="r-linkedin-link-row">
             <span class="meta-label">LinkedIn</span>
             <span class="meta-val meta-link"><a id="r-linkedin-link" href="#" target="_blank" rel="noopener noreferrer">—</a></span>
           </li>

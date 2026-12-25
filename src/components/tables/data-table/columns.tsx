@@ -12,7 +12,7 @@ function countryName(profile: SavedProfile) {
 // Adapted from coros-hq/shadcn-table-library's data-table columns.
 export function contactColumns(onLoad: (profile: SavedProfile) => void, onDelete: (uid: string) => void): ColumnDef<SavedProfile>[] {
   return [
-    { accessorKey: 'name', header: 'Name', cell: ({row}) => <div className="min-w-40"><div className="font-medium">{row.original.name}</div><div className="text-xs text-muted-foreground">WhatsApp: {row.original.whatsapp}</div><div className="mt-1 font-mono text-xs text-muted-foreground">{row.original.uid}</div></div> },
+    { id: 'name', accessorFn: ({name, title, company, email}) => [name, title, company, email].filter(Boolean).join(' '), header: 'Name', cell: ({row}) => <div className="min-w-40"><div className="font-medium">{row.original.name}</div>{row.original.title || row.original.company ? <div className="text-xs text-muted-foreground">{[row.original.title, row.original.company].filter(Boolean).join(', ')}</div> : null}{row.original.email ? <div className="text-xs text-muted-foreground">{row.original.email}</div> : null}<div className="mt-1 font-mono text-xs text-muted-foreground">{row.original.uid}</div></div> },
     { id: 'country', accessorFn: countryName, header: 'Country' },
     { accessorKey: 'mobile', header: 'Mobile', cell: ({getValue}) => <span className="font-mono text-xs">{String(getValue())}</span> },
     { accessorKey: 'linkedin', header: 'LinkedIn', enableSorting: false, cell: ({row}) => {
