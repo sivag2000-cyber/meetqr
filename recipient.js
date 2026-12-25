@@ -1,6 +1,8 @@
 (async function () {
   'use strict';
 
+  const { fromCard, buildVCard, buildText, whatsappUrl } = window.MeetQRContact;
+
   function decodeBase64Url(str) {
     let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
     while (b64.length % 4) b64 += '=';
@@ -17,29 +19,11 @@
     setTimeout(() => { toast.hidden = true; }, 2400);
   }
 
-  function escapeVCard(val) {
-    return String(val)
-      .replace(/\\/g, '\\\\')
-      .replace(/\n/g, '\\n')
-      .replace(/;/g, '\\;')
-      .replace(/,/g, '\\,');
-  }
-
   const hash = window.location.hash;
   window.addEventListener?.('hashchange', () => {
     document.getElementById('card-container').hidden = true;
     window.location.reload();
   });
-
-  function readContact(data) {
-    const { normalizePhone, normalizeLinkedIn, safeField } = window.MeetQRContact;
-    if (!data || !safeField(data.n) ||
-      (data.w && !safeField(data.w)) || (data.id && !safeField(data.id))) return null;
-    const mobile = normalizePhone(data.m);
-    const linkedin = data.l ? normalizeLinkedIn(data.l) : '';
-    if (!mobile || (data.l && !linkedin)) return null;
-    return { uid: data.id || 'MEET-CARD', name: data.n, mobile, whatsapp: data.w || '', linkedin };
-  }
 
   function showReadyCard() {
     document.getElementById('card-loading').hidden = true;
@@ -51,11 +35,11 @@
   let data;
   try {
     if (legacy) {
-      data = readContact(JSON.parse(decodeBase64Url(legacy[1])));
-    } else if (hash.startsWith('#s1=')) {
+      data = fromCard(JSON.parse(decodeBase64Url(legacy[1])));
+    } else if (/^#s[12]=/.test(hash)) {
       const { verify } = await import('./signing.js');
       verified = await verify(hash);
-      data = readContact(verified.contact);
+      data = fromCard(verified.contact);
     }
   } catch {
     data = null;
@@ -97,52 +81,33 @@
     .map((p) => p[0] ? p[0].toUpperCase() : '')
     .join('') || '?';
 
-  const cleanPhone = data.mobile.replace(/[^\d+]/g, '');
-  const waDigits = cleanPhone.replace(/^\+/, '');
-
   document.getElementById('r-uid').textContent = `ID: ${data.uid}`;
   document.getElementById('r-avatar').textContent = initials;
   document.getElementById('r-name').textContent = data.name;
 
-  const mobileLink = document.getElementById('r-mobile-link');
-  mobileLink.textContent = data.mobile;
-  mobileLink.href = `tel:${cleanPhone || data.mobile}`;
-
-  document.getElementById('r-whatsapp').textContent = data.whatsapp || '—';
-
-  const liLink = document.getElementById('r-linkedin-link');
-  liLink.textContent = data.linkedin || '—';
-  liLink.href = data.linkedin || '#';
-
-  const btnWa = document.getElementById('btn-whatsapp');
-  if (waDigits) {
-    btnWa.href = `https://wa.me/${waDigits}`;
-  } else {
-    btnWa.hidden = true;
+  function showRow(id, text, href) {
+    const value = document.getElementById(id);
+    document.getElementById(`${id}-row`).hidden = !text;
+    value.textContent = text;
+    if (href) value.href = href;
   }
+  const whatsapp = whatsappUrl(data);
+  showRow('r-role', [data.title, data.company].filter(Boolean).join(', '));
+  showRow('r-mobile-link', data.mobile, `tel:${data.mobile}`);
+  showRow('r-email-link', data.email, `mailto:${encodeURIComponent(data.email).replace('%40', '@')}`);
+  showRow('r-website-link', data.website, data.website);
+  showRow('r-linkedin-link', data.linkedin, data.linkedin);
+  showRow('r-whatsapp', data.whatsapp);
+  document.getElementById('whatsapp-note').hidden = !whatsapp;
 
-  const btnLi = document.getElementById('btn-linkedin');
-  if (data.linkedin) {
-    btnLi.href = data.linkedin;
-  } else {
-    btnLi.hidden = true;
+  for (const [id, href] of [['btn-whatsapp', whatsapp], ['btn-linkedin', data.linkedin]]) {
+    const button = document.getElementById(id);
+    if (href) button.href = href;
+    else button.hidden = true;
   }
 
   document.getElementById('btn-save-contact').addEventListener('click', () => {
-    const parts = data.name.trim().split(/\s+/);
-    const firstName = parts[0] || '';
-    const lastName = parts.length > 1 ? parts.slice(1).join(' ') : '';
-    const vcf = [
-      'BEGIN:VCARD',
-      'VERSION:3.0',
-      `FN:${escapeVCard(data.name)}`,
-      `N:${escapeVCard(lastName)};${escapeVCard(firstName)};;;`,
-      `TEL;TYPE=CELL:${cleanPhone || data.mobile}`,
-      data.linkedin ? `URL:${data.linkedin}` : '',
-      `NOTE:${escapeVCard(`WhatsApp: ${data.whatsapp} | ID: ${data.uid}`)}`,
-      'END:VCARD',
-    ].filter(Boolean).join('\r\n');
-
+    const vcf = buildVCard(data);
     const blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -156,13 +121,7 @@
   });
 
   document.getElementById('btn-copy-all').addEventListener('click', async () => {
-    const text = [
-      `Name: ${data.name}`,
-      `Mobile: ${data.mobile}`,
-      `WhatsApp: ${data.whatsapp}`,
-      `LinkedIn: ${data.linkedin}`,
-      `ID: ${data.uid}`,
-    ].join('\n');
+    const text = buildText(data);
     try {
       await navigator.clipboard.writeText(text);
       showToast('Contact details copied');

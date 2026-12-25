@@ -5,14 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>How to Create, Share and Verify a Contact QR Code | MeetQR</title>
   <meta name="description" content="Learn how to make a vCard QR for a business card, save a contact offline, verify a signed contact card, and report a suspicious QR." />
-  <link rel="canonical" href="https://meetqr-omega.vercel.app/guide.html" />
+  <link rel="canonical" href="%SITE_URL%/guide.html" />
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="How to share a contact by QR code | MeetQR" />
   <meta property="og:description" content="A practical guide to offline vCards, signed contacts, privacy and safe scanning." />
-  <meta property="og:url" content="https://meetqr-omega.vercel.app/guide.html" />
-  <meta property="og:image" content="https://meetqr-omega.vercel.app/icons/meetqr-512.png" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="%SITE_URL%/guide.html" />
+  <meta property="og:image" content="%SITE_URL%/meetqr-share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MeetQR, a free contact QR code generator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "How to share a contact by QR code",
+        "description": "Steps to make a vCard QR code for a business card, save a contact offline, check a signed card and report misuse.",
+        "url": "%SITE_URL%/guide.html",
+        "image": "%SITE_URL%/meetqr-share.png",
+        "inLanguage": "en",
+        "datePublished": "2026-12-06",
+        "dateModified": "2026-12-25",
+        "isPartOf": { "@id": "%SITE_URL%/#website" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "MeetQR", "item": "%SITE_URL%/" },
+          { "@type": "ListItem", "position": 2, "name": "How to share a contact by QR code", "item": "%SITE_URL%/guide.html" }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="stylesheet" href="/src/app/globals.css" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -27,18 +55,18 @@
       <section aria-labelledby="make">
         <h2 id="make">How do I make a QR code for a business card?</h2>
         <ol>
-          <li>Open the <a href="/">contact QR maker</a> and keep <strong>vCard 3.0 (offline)</strong> selected.</li>
-          <li>Enter your name, select the country for your mobile number, and fill in your WhatsApp name and LinkedIn profile. Check the preview.</li>
-          <li>Download the SVG for a printed card or the PNG for a slide. Scan a test copy and check the contact before sharing it.</li>
+          <li>Open the <a href="/">contact QR maker</a> and keep <strong>Contact</strong> selected.</li>
+          <li>Enter your name and mobile number. Add your job title, company, email, website or LinkedIn profile if you want to share them, then check the preview.</li>
+          <li>Download the PNG or SVG and follow the print size shown below the buttons. Adding more details makes the code denser, so it needs more space. See <a href="/contact-qr-types.html#size">how much each detail adds</a>. Scan a test print and check the contact before sharing it.</li>
         </ol>
       </section>
       <section aria-labelledby="offline">
         <h2 id="offline">Can someone save my contact without internet access?</h2>
-        <p>Yes. A vCard QR contains the contact details themselves. A compatible phone camera or scanner can read the code offline and offer to save the contact. A signed HTTPS card needs internet access to open the verification page.</p>
+        <p>Yes. A vCard QR contains the contact details themselves. A compatible phone camera or scanner can read the code offline and offer to save the contact. A signed HTTPS card needs internet access to open the verification page. <a href="/contact-qr-types.html">Compare the contact QR types</a>.</p>
       </section>
       <section aria-labelledby="privacy">
         <h2 id="privacy">Who can see my contact details?</h2>
-        <p>Anyone with the QR or its link can read and copy the details you include. MeetQR generates the QR locally. If you choose <strong>Save Profile</strong>, that browser keeps the profile on your device. Clearing this site's browser data removes local profiles and signing keys. Copies already shared remain readable.</p>
+        <p>Anyone with the QR or its link can read and copy the details you include. MeetQR generates the QR locally. If you choose <strong>Save Profile</strong>, that browser keeps the profile on your device. Clearing this site's browser data removes local profiles and signing keys. Copies already shared remain readable. The <a href="/privacy.html">privacy page</a> has the details.</p>
         <p>For a web card, the details follow the <strong>#</strong> in the link. A browser leaves that part out of its request to the host. The hosting provider still receives ordinary page requests. Sharing the full link with another app gives that app the link, and saving to a synced address book may send the contact to the recipient's provider.</p>
       </section>
       <section aria-labelledby="verify">
