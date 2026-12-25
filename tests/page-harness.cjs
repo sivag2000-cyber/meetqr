@@ -16,7 +16,8 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
     const classes = new Set();
     return {
       id, value: '', textContent: '', hidden: false, disabled: false, children: [],
-      events: {}, href: '', download: '',
+      events: {}, href: '', download: '', checked: false,
+      focus() {}, scrollIntoView() {},
       set innerHTML(value) { this.children = []; },
       classList: { add: c => classes.add(c), remove: c => classes.delete(c) },
       appendChild(child) { this.children.push(child); },
@@ -32,6 +33,8 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
       reset() {
         for (const el of elements.values()) el.value = '';
         elements.get('select-format').value = 'vcard';
+        elements.get('type-contact').checked = elements.get('input-whatsapp-link').checked = true;
+        elements.get('type-link').checked = false;
       },
       getContext: () => ({ fillRect() {} }),
       toBlob: fn => fn(new Blob(['png'])),
@@ -40,6 +43,7 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
   for (const match of html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g)) {
     const el = element(match[1]);
     el.hidden = /\shidden(?:\s|>)/.test(match[0]);
+    el.checked = /\schecked(?:\s|>)/.test(match[0]);
     elements.set(match[1], el);
   }
   if (elements.has('select-format')) elements.get('select-format').value = 'vcard';
@@ -62,6 +66,7 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
     atob, btoa, crypto: webcrypto,
     location: { protocol: 'https:', href: `https://meetqr.test/${filename}`, hash },
     localStorage: { getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v) },
+    matchMedia: () => ({ matches: false }),
     navigator: { clipboard: { writeText: async () => {} } },
     setTimeout: () => 1, clearTimeout() {}, print() {},
   });
@@ -76,7 +81,7 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
     const source = fs.readFileSync(path.join(root, entry), 'utf8').replace(/^export \{\};?\s*$/gm, '');
     vm.runInContext(source, context, { timeout: 3000 });
   }
-  return { context, elements, downloads };
+  return { context, elements, downloads, storage };
 }
 
 function contactHash(overrides = {}) {

@@ -19,9 +19,9 @@ function decode(qr) {
 
 test('custom links work with an empty contact and preserve the exact HTTPS text', async () => {
   const { elements: e, context, downloads } = openPage('index.html');
-  const format = e.get('select-format');
-  format.value = 'custom';
-  await format.dispatch('change');
+  e.get('type-contact').checked = false;
+  e.get('type-link').checked = true;
+  await e.get('type-link').dispatch('change');
   const input = e.get('custom-url');
   assert.ok(input, 'custom format has a destination input');
   input.value = 'https://Example.org:443/Hello%2fWorld?ref=A+B&n=2#Top';
