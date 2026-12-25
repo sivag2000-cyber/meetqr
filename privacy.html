@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy | MeetQR</title>
+  <meta name="description" content="What MeetQR does with contact details: codes are made in your browser, saved profiles stay on your device, and shared codes can be read by anyone who has them." />
+  <link rel="canonical" href="https://meetqr-omega.vercel.app/privacy.html" />
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="stylesheet" href="/src/app/globals.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="app-shell help-page">
+    <nav class="help-nav" aria-label="MeetQR"><a href="/"><img src="/icons/meetqr-192.png" width="32" height="32" alt="" />MeetQR</a><a href="/">Open QR maker</a></nav>
+    <article class="panel">
+      <h1>Privacy</h1>
+      <p>MeetQR makes your QR code in your browser. The contact details you type are not sent to a MeetQR server, and there is no account to create.</p>
+
+      <section aria-labelledby="device">
+        <h2 id="device">What stays on your device</h2>
+        <p>If you choose <strong>Save Profile</strong>, your browser stores that contact on your device. If you make a signed web card, your browser also stores a signing key. Anyone who uses the same browser profile can see saved contacts and use those keys.</p>
+        <p>You can delete a saved contact from the list. To remove everything, including signing keys, clear this site's data in your browser settings.</p>
+      </section>
+      <section aria-labelledby="shared">
+        <h2 id="shared">What other people can see</h2>
+        <p>Anyone with your QR code, contact file or card link can read and copy the details in it. The details are encoded, not encrypted. MeetQR cannot change or withdraw a code after you share it, so include only what you want people to have.</p>
+      </section>
+      <section aria-labelledby="host">
+        <h2 id="host">What the hosting provider receives</h2>
+        <p>The site is hosted by Vercel. Like any web host, it receives ordinary page requests, which include your IP address and browser type. A web card keeps its contact details after the <strong>#</strong> in the link, and browsers leave that part out of the request. See <a href="https://vercel.com/legal/privacy-policy" rel="noreferrer">Vercel's privacy policy</a>.</p>
+        <p>MeetQR has no advertising, analytics or tracking scripts, and it does not set cookies.</p>
+      </section>
+      <section aria-labelledby="other">
+        <h2 id="other">Other apps and sites</h2>
+        <p>WhatsApp, LinkedIn, your phone's contacts app and any site you open from a card follow their own privacy policies. A contacts app may copy a saved contact to its cloud account. If you send a card link through another app, that app receives the whole link, including the details.</p>
+      </section>
+      <section aria-labelledby="others-details">
+        <h2 id="others-details">Sharing someone else's details</h2>
+        <p>Get their permission first. The guide explains <a href="/guide.html#safe-use">responsible use</a> and <a href="/guide.html#report">how to report misuse</a>.</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

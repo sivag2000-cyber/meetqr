@@ -56,10 +56,11 @@ async function fingerprint(raw) {
 
 export async function sign(data, pair) {
   const fields = [data.uid, data.name, data.mobile, data.whatsapp, data.linkedin,
-    new Date().toISOString().slice(0, 10)];
+    new Date().toISOString().slice(0, 10), data.email, data.company, data.title, data.website,
+    data.whatsappLink ? '1' : '0'].map(value => value || '');
   const body = encode(encoder.encode(JSON.stringify(fields)));
   const raw = await crypto.subtle.exportKey('raw', pair.publicKey);
-  const message = '#s1=' + body + '.' + encode(raw);
+  const message = '#s2=' + body + '.' + encode(raw);
   const signature = await crypto.subtle.sign(algorithm, pair.privateKey, encoder.encode('MeetQR' + message));
   const hash = message + '.' + encode(signature);
   const { code } = await verify(hash);
@@ -67,22 +68,25 @@ export async function sign(data, pair) {
 }
 
 export async function verify(hash) {
-  const match = /^#s1=([\w-]{1,2048})\.([\w-]{87})\.([\w-]{86})$/.exec(hash);
+  const match = /^#(s[12])=([\w-]{1,2048})\.([\w-]{87})\.([\w-]{86})$/.exec(hash);
   if (!match) throw new Error('Invalid signed card');
-  const [, body, pub, sig] = match;
+  const [, version, body, pub, sig] = match;
   const raw = decode(pub);
   const key = await crypto.subtle.importKey('raw', raw, curve, false, ['verify']);
-  const message = encoder.encode('MeetQR#s1=' + body + '.' + pub);
+  const message = encoder.encode('MeetQR#' + version + '=' + body + '.' + pub);
   if (!await crypto.subtle.verify(algorithm, key, decode(sig), message)) {
     throw new Error('Signature mismatch');
   }
   const fields = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(decode(body)));
-  if (!Array.isArray(fields) || fields.length !== 6 || fields.some(x => typeof x !== 'string' || !x.trim())) {
+  // s1 cards have six required fields. s2 adds optional ones after the date.
+  const required = version === 's1' ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 5, 10];
+  if (!Array.isArray(fields) || fields.length !== (version === 's1' ? 6 : 11) ||
+      fields.some(x => typeof x !== 'string') || required.some(i => !fields[i].trim())) {
     throw new Error('Invalid fields');
   }
-  const [id, n, m, w, l, date] = fields;
+  const [id, n, m, w, l, date, e, o, t, u, wa] = fields;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date).toISOString().slice(0, 10) !== date) {
     throw new Error('Invalid creation date');
   }
-  return { contact: { id, n, m, w, l }, date, code: await fingerprint(raw) };
+  return { contact: { id, n, m, w, l, e, o, t, u, wa: wa === '0' ? 0 : 1 }, date, code: await fingerprint(raw) };
 }

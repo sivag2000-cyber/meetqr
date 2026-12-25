@@ -44,22 +44,14 @@
       <!-- Left: Input Form -->
       <section class="panel form-panel no-print" aria-labelledby="form-heading">
         <h2 id="form-heading">Contact Details</h2>
-        <p class="panel-desc" id="form-description">Create a vCard QR code for a business card, event badge, or meeting. A compatible phone can scan the code and save your contact offline.</p>
+        <p class="panel-desc" id="form-description">Create a contact QR code for a business card, event badge or meeting. You only need a name and mobile number, and most phones can save the contact offline.</p>
 
         <form id="contact-form" novalidate>
-          <div class="field">
-            <label for="select-format">QR Encoding Format</label>
-            <select id="select-format" name="format">
-              <option value="vcard" selected>vCard 3.0 (offline)</option>
-              <option value="custom">Custom HTTPS link</option>
-              <option value="signed">Signed HTTPS card</option>
-              <option value="mecard">MECARD (Compact Offline Contacts)</option>
-              <option value="https">Unsigned HTTPS card</option>
-              <option value="url">LinkedIn URL Only</option>
-              <option value="text">Plain Text Card</option>
-              <option value="json">JSON Payload</option>
-            </select>
-          </div>
+          <fieldset class="qr-type">
+            <legend>What should your QR share?</legend>
+            <label><input type="radio" name="qr-type" id="type-contact" value="contact" checked /> Contact</label>
+            <label><input type="radio" name="qr-type" id="type-link" value="link" /> Link</label>
+          </fieldset>
 
           <div id="custom-field" class="field" hidden>
             <label for="custom-url">Destination URL</label>
@@ -72,13 +64,14 @@
 
           <fieldset id="contact-fields" aria-label="Contact details">
             <div class="field">
-              <label for="input-name">1. Name of the Individual <span class="req">*</span></label>
+              <label for="input-name">Name <span class="req">*</span></label>
               <input
                 type="text"
                 id="input-name"
                 name="name"
                 placeholder="e.g. Aarav Sharma"
                 autocomplete="name"
+                aria-describedby="err-name"
                 required
               />
               <span class="field-error" id="err-name"></span>
@@ -92,7 +85,7 @@
                 </select>
               </div>
               <div class="field">
-                <label for="input-mobile">2. Mobile Number <span class="req">*</span></label>
+                <label for="input-mobile">Mobile number <span class="req">*</span></label>
                 <div class="phone-input">
                   <span id="phone-code" class="phone-code" aria-label="Selected calling code">+91</span>
                   <input
@@ -105,42 +98,74 @@
                     required
                   />
                 </div>
-                <span class="field-hint" id="mobile-hint">Choose your country and enter your local number. The calling code is added automatically.</span>
+                <span class="field-hint" id="mobile-hint">The country code is added for you.</span>
                 <span class="field-error" id="err-mobile"></span>
               </div>
             </div>
 
+            <label class="check-field"><input type="checkbox" id="input-whatsapp-link" name="whatsapp-link" checked /> This number is on WhatsApp. Add a link that opens a chat.</label>
+
+            <p class="optional-heading">Everything below is optional.</p>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="input-title">Job title</label>
+                <input type="text" id="input-title" name="title" placeholder="e.g. Product Designer" autocomplete="organization-title" aria-describedby="err-title" />
+                <span class="field-error" id="err-title"></span>
+              </div>
+              <div class="field">
+                <label for="input-company">Company</label>
+                <input type="text" id="input-company" name="company" placeholder="e.g. Example Studio" autocomplete="organization" aria-describedby="err-company" />
+                <span class="field-error" id="err-company"></span>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="input-email">Email</label>
+                <input type="email" id="input-email" name="email" placeholder="e.g. aarav@example.com" autocomplete="email" aria-describedby="err-email" />
+                <span class="field-error" id="err-email"></span>
+              </div>
+              <div class="field">
+                <label for="input-website">Website</label>
+                <input type="text" id="input-website" name="website" placeholder="e.g. www.example.com" autocomplete="url" inputmode="url" autocapitalize="none" spellcheck="false" aria-describedby="err-website" />
+                <span class="field-error" id="err-website"></span>
+              </div>
+            </div>
             <div class="field">
-              <label for="input-whatsapp">3. WhatsApp Name <span class="req">*</span></label>
-              <input
-                type="text"
-                id="input-whatsapp"
-                name="whatsapp"
-                placeholder="e.g. Aarav S."
-                required
-              />
+              <label for="input-linkedin">LinkedIn profile link</label>
+              <input type="text" id="input-linkedin" name="linkedin" placeholder="e.g. https://www.linkedin.com/in/aarav-sharma" inputmode="url" autocapitalize="none" spellcheck="false" aria-describedby="err-linkedin" />
+              <span class="field-error" id="err-linkedin"></span>
+            </div>
+            <div class="field" id="whatsapp-name-field">
+              <label for="input-whatsapp">WhatsApp name, if different</label>
+              <input type="text" id="input-whatsapp" name="whatsapp" placeholder="e.g. Aarav S." aria-describedby="err-whatsapp" />
               <span class="field-error" id="err-whatsapp"></span>
             </div>
 
-            <div class="field">
-              <label for="input-linkedin">4. LinkedIn Profile Link <span class="req">*</span></label>
-              <input
-                type="url"
-                id="input-linkedin"
-                name="linkedin"
-                placeholder="e.g. https://www.linkedin.com/in/aarav-sharma"
-                required
-              />
-              <span class="field-error" id="err-linkedin"></span>
-            </div>
-
-            <div class="field">
-              <label for="input-uid">Unique QR ID</label>
-              <div class="uid-row">
-                <input type="text" id="input-uid" readonly aria-label="Unique QR ID" />
-                <button type="button" id="btn-regen-uid" class="btn btn-secondary" title="Generate new unique ID">New ID</button>
+            <details class="advanced">
+              <summary>Advanced options</summary>
+              <div class="field">
+                <label for="select-format">QR format</label>
+                <select id="select-format" name="format" aria-describedby="format-hint">
+                  <option value="vcard" selected>Offline contact, vCard (recommended)</option>
+                  <option value="signed">Signed web card</option>
+                  <option value="https">Unsigned web card</option>
+                  <option value="mecard">MECARD, a compact offline contact</option>
+                  <option value="url">LinkedIn link only</option>
+                  <option value="text">Plain text</option>
+                  <option value="json">JSON</option>
+                </select>
+                <span class="field-hint" id="format-hint">Most people should keep the offline contact. Phones can save it without internet access.</span>
               </div>
-            </div>
+              <div class="field">
+                <label for="input-uid">Unique QR ID</label>
+                <div class="uid-row">
+                  <input type="text" id="input-uid" readonly aria-describedby="uid-hint" />
+                  <button type="button" id="btn-regen-uid" class="btn btn-secondary" title="Generate new unique ID">New ID</button>
+                </div>
+                <span class="field-hint" id="uid-hint">Identifies this saved profile and its signing key. It isn’t added to offline contacts.</span>
+              </div>
+            </details>
           </fieldset>
 
           <p id="signing-note" class="panel-desc" hidden>Generate to sign. Save the profile to reuse its code in this browser. A new ID or clearing site data changes the code. Anyone using this browser profile can sign. Only the HTTPS card carries the signature, not the .vcf download.</p>
@@ -154,7 +179,7 @@
       </section>
 
       <!-- Right: QR Code & Meeting Badge Preview -->
-      <section class="panel preview-panel" aria-labelledby="preview-heading">
+      <section class="panel preview-panel" id="preview-panel" aria-labelledby="preview-heading">
         <div class="preview-header no-print">
           <h2 id="preview-heading">Shareable Meeting QR</h2>
           <span class="badge" id="status-badge" role="status">Ready</span>
@@ -163,13 +188,13 @@
         <div class="meeting-card" id="meeting-card">
           <div class="card-top">
             <span class="card-pill" id="card-uid-pill">ID: —</span>
-            <span class="card-format" id="card-format-pill">vCard 3.0</span>
+            <span class="card-format" id="card-format-pill">Offline contact</span>
           </div>
 
           <div class="qr-frame" id="qr-frame">
             <canvas id="qr-canvas" width="340" height="340" aria-label="Generated QR code"></canvas>
             <div class="qr-placeholder" id="qr-placeholder">
-              Fill in the 4 fields to generate your unique QR code
+              Enter a name and mobile number to see your QR code.
             </div>
           </div>
 
@@ -181,16 +206,25 @@
           <div class="card-details">
             <p id="badge-code" class="comparison-code" hidden></p>
             <h3 id="card-name">Your Name</h3>
+            <p id="card-role-row" class="card-role" hidden><span id="card-role"></span></p>
             <ul class="card-meta">
-              <li>
+              <li id="card-mobile-row">
                 <span class="meta-label">Mobile</span>
                 <span class="meta-val" id="card-mobile">—</span>
               </li>
-              <li>
-                <span class="meta-label">WhatsApp</span>
-                <span class="meta-val" id="card-whatsapp">—</span>
+              <li id="card-email-row" hidden>
+                <span class="meta-label">Email</span>
+                <span class="meta-val" id="card-email"></span>
               </li>
-              <li>
+              <li id="card-website-row" hidden>
+                <span class="meta-label">Website</span>
+                <span class="meta-val meta-link" id="card-website"></span>
+              </li>
+              <li id="card-whatsapp-row" hidden>
+                <span class="meta-label">WhatsApp name</span>
+                <span class="meta-val" id="card-whatsapp"></span>
+              </li>
+              <li id="card-linkedin-row" hidden>
                 <span class="meta-label">LinkedIn</span>
                 <span class="meta-val meta-link" id="card-linkedin">—</span>
               </li>
@@ -205,6 +239,8 @@
           <button type="button" id="btn-copy" class="btn btn-secondary" disabled>Copy Payload</button>
           <button type="button" id="btn-print" class="btn btn-ghost" disabled>Print Badge</button>
         </div>
+
+        <p id="print-hint" class="field-hint no-print" hidden></p>
 
         <details class="payload-details no-print">
           <summary>Inspect Encoded QR Payload</summary>
@@ -228,7 +264,7 @@
           <h2 id="saved-heading">Saved contacts</h2>
           <p class="panel-desc">Find a contact, load their QR, or remove their saved profile.</p>
         </div>
-        <span class="local-note">On this device · up to 10 profiles</span>
+        <span class="local-note">On this device · up to 100 contacts</span>
       </div>
       <div id="saved-list"></div>
     </section>
@@ -243,10 +279,11 @@
     <footer class="guide-link site-help no-print">
       <a href="/guide.html">How to create, share and verify a contact QR code</a>
       <a href="/guide.html#report">Report QR misuse</a>
+      <a href="/privacy.html">Privacy</a>
     </footer>
   </div>
 
-  <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden><span id="toast-text"></span><button type="button" id="toast-undo" hidden>Undo</button></div>
   <dialog id="install-help" class="panel no-print" aria-labelledby="install-heading">
     <h2 id="install-heading">Install MeetQR</h2>
     <p><strong>iPhone or iPad</strong><br />In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</p>

@@ -475,7 +475,10 @@
     );
     const qr = generateQR(text);
     const totalModules = qr.size + opts.margin * 2;
-    const scale = Math.max(1, Math.floor(opts.size / totalModules));
+    // size is an upper limit for display; minSize is a lower limit for export.
+    const scale = opts.minSize
+      ? Math.ceil(opts.minSize / totalModules)
+      : Math.max(1, Math.floor(opts.size / totalModules));
     const actualSize = totalModules * scale;
 
     canvas.width = actualSize;
