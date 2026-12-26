@@ -190,3 +190,127 @@ test('the stored international number round-trips exactly', async () => {
     assert.deepEqual(restored, rows(page));
   }
 });
+
+const EXPORTS = ['btn-dl-png', 'btn-dl-svg', 'btn-dl-vcf', 'btn-print'];
+function assertCardShown(page, row) {
+  const e = page.elements;
+  assert.ok(e.get('qr-frame').classList.contains('has-qr'));
+  for (const id of EXPORTS) assert.equal(e.get(id).disabled, false, id);
+  assert.equal(e.get('card-name').textContent, row.name);
+  assert.equal(e.get('card-mobile').textContent, row.mobile);
+  assert.equal(e.get('card-uid-pill').textContent, `ID: ${row.uid}`);
+}
+
+test('the card and its downloads stay after Save, and match the saved row', async () => {
+  const page = openPage('index.html');
+  const e = page.elements;
+  await type(page, { 'input-name': 'Asha', 'input-mobile': '98765 43210' });
+  await save(page);
+  assertCardShown(page, rows(page)[0]);
+  assert.match(e.get('payload-preview').textContent, /TEL;TYPE=CELL:\+919876543210/);
+
+  await type(page, { 'input-name': 'Bala', 'input-mobile': '91234 56789' });
+  await generateSigned(page);
+  const code = e.get('badge-code').textContent;
+  await save(page);
+  const [row] = rows(page);
+  assertCardShown(page, row);
+  assert.equal(e.get('payload-preview').textContent, row.signedLink);
+  assert.equal(e.get('badge-code').hidden, false);
+  assert.equal(e.get('badge-code').textContent, code);
+  assert.equal(e.get('input-uid').value, '');
+  const { downloads } = page;
+  await e.get('btn-dl-vcf').click();
+  assert.match(await downloads.at(-1).blob.text(), /FN:Bala/);
+
+  // Saving again adds nothing, and the next person is still a new contact.
+  await save(page);
+  assert.equal(rows(page).length, 2);
+  await type(page, { 'input-name': 'Chitra' });
+  await save(page);
+  assert.deepEqual(rows(page).map(({ name }) => name), ['Chitra', 'Bala', 'Asha']);
+  assert.equal(rows(page)[0].signedLink, undefined);
+  assert.equal(rows(page)[1].signedLink, row.signedLink);
+});
+
+test('deleting the contact whose signed card is still showing removes the card and code', async () => {
+  const page = openPage('index.html');
+  await type(page, { 'input-name': 'Asha', 'input-mobile': '98765 43210' });
+  await generateSigned(page);
+  await save(page);
+  await page.elements.get('saved-list').children[0].children[1].children[1].click();
+  assert.equal(page.elements.get('badge-code').hidden, true);
+  assert.equal(page.elements.get('btn-dl-png').disabled, true);
+});
+
+async function backUp(page) {
+  const count = page.downloads.length;
+  await page.elements.get('btn-backup').click();
+  assert.equal(page.downloads.length, count + 1);
+  return page.downloads.at(-1).blob.text();
+}
+// Stands in for src/buttons.tsx, which the restore preview needs.
+function addButtons(page) {
+  page.context.MeetQRButtons = {
+    setDisabled(button, disabled) { button.disabled = disabled; },
+    setLabel(button, label) { button.textContent = label; },
+    disposeWithin() {},
+    create(label, style, onClick) {
+      const button = page.context.document.createElement('button');
+      button.addEventListener('click', onClick);
+      return button;
+    },
+  };
+}
+async function restore(page, text) {
+  const e = page.elements;
+  addButtons(page);
+  e.get('backup-file').files = [{ size: text.length, text: async () => text }];
+  await e.get('backup-file').dispatch('change');
+  assert.equal(e.get('restore-dialog').open, true, e.get('backup-status').textContent);
+  await e.get('btn-restore-confirm').click();
+  return e.get('backup-status').textContent;
+}
+
+test('opening the page flags a stale link without deleting it, and never offers it', async () => {
+  const good = await signedContact({ uid: 'MEET-TEST-0002', name: 'Bala' });
+  const stale = { ...await signedContact(), mobile: '+919123456789' };
+  const page = openPage('index.html', '', [good, stale]);
+  const e = page.elements;
+  await until(() => rows(page)[1].needsSignedCard);
+  assert.deepEqual(rows(page), [good, { ...stale, needsSignedCard: true }]);
+
+  await loadRow(page, 1);
+  assert.doesNotMatch(e.get('toast-text').textContent, /signed link/);
+  e.get('select-format').value = 'signed';
+  await e.get('select-format').dispatch('change');
+  // Even with the details the old link holds, the flagged link is not shown.
+  await type(page, { 'input-mobile': '98765 43210' });
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.equal(e.get('badge-code').hidden, true);
+  assert.equal(e.get('status-badge').textContent, 'Ready to sign');
+
+  const file = JSON.parse(await backUp(page));
+  const { signedLink, ...plain } = stale;
+  assert.deepEqual(file.contacts, [good, { ...plain, needsSignedCard: true }]);
+});
+
+test('a flagged row can take the matching link from a backup', async () => {
+  const { planRestore } = await load();
+  const stale = { ...await signedContact(), mobile: '+919123456789', needsSignedCard: true };
+  const fresh = await signedContact({ mobile: '+919123456789' });
+  assert.equal(planRestore([stale], [fresh])[0].status, 'link');
+});
+
+test('the restore message mentions links only when one was dropped', async () => {
+  const plain = [contact(), contact({ uid: 'MEET-TEST-0002', name: 'Bala' })];
+  const none = await restore(openPage('index.html'), await backUp(openPage('index.html', '', plain)));
+  assert.equal(none, 'Restored 2 contacts.');
+
+  const kept = [await signedContact(), plain[1]];
+  assert.equal(await restore(openPage('index.html'), await backUp(openPage('index.html', '', kept))), 'Restored 2 contacts.');
+
+  const stale = [{ ...await signedContact(), mobile: '+919123456789' }, plain[1]];
+  const one = await restore(openPage('index.html'), await backUp(openPage('index.html', '', stale)));
+  assert.match(one, /^Restored 2 contacts, 1 without a signed link/);
+});

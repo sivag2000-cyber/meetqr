@@ -19,8 +19,12 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
       events: {}, href: '', download: '', checked: false,
       focus() {}, scrollIntoView() {},
       set innerHTML(value) { this.children = []; },
-      classList: { add: c => classes.add(c), remove: c => classes.delete(c) },
+      classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
       appendChild(child) { this.children.push(child); },
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+      showModal() { this.open = true; },
+      close() { this.open = false; },
       removeChild(child) { this.children = this.children.filter(c => c !== child); },
       addEventListener(event, fn) { (this.events[event] ??= []).push(fn); },
       click() {
