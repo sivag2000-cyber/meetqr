@@ -79,7 +79,11 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
   const entries = filename === 'index.html' ? ['contact.js', 'qr.js', 'app.js'] : ['contact.js', 'recipient.js'];
   for (const entry of runScripts ? entries : []) {
     const source = fs.readFileSync(path.join(root, entry), 'utf8').replace(/^export \{\};?\s*$/gm, '');
-    vm.runInContext(source, context, { timeout: 3000 });
+    vm.runInContext(source, context, {
+      timeout: 3000, filename: path.join(root, entry),
+      // Lets app.js load signing.js and the other modules on demand.
+      importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER,
+    });
   }
   return { context, elements, downloads, storage };
 }
