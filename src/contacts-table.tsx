@@ -10,6 +10,7 @@ export type SavedProfile = {
   title?: string;
   website?: string;
   linkedin?: string;
+  signedLink?: string;
 };
 export type ContactsProps = {
   profiles: SavedProfile[];

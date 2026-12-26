@@ -114,7 +114,7 @@ function draw() {
 
   const blocking = [...findProblems(s), ...card.warnings];
   const notes = !visit && !s.photo && !blocking.length ? ['There is no photo yet, so the plain figure will print.'] : [];
-  $('problems').classList.toggle('is-sample', s.untouched);
+  $('problems').classList.toggle('is-note', s.untouched || !blocking.length);
   $('problems').replaceChildren(...[...blocking, ...notes].map(text => {
     const item = document.createElement('li');
     item.textContent = text;

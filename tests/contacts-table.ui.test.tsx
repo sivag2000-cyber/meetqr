@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SavedContacts, type SavedProfile } from '../src/contacts-table';
 import '../contact.js';
@@ -36,14 +36,14 @@ it('filters and sorts real contacts while row actions retain the correct identit
   expect(remove).toHaveBeenCalledWith('MEET-LINA-0003');
 });
 
-it('paginates without changing or deleting the stored profiles', async () => {
+it('lists all 100 contacts at once and counts search results', async () => {
   const user = userEvent.setup();
-  const remove = vi.fn();
-  render(<SavedContacts profiles={fixtures} onLoad={vi.fn()} onDelete={remove} />);
-  expect(screen.queryByText('Nora')).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'Next page' }));
-  expect(screen.getByText('Nora')).toBeTruthy();
-  expect(remove).not.toHaveBeenCalled();
+  const many = Array.from({ length: 100 }, (_, i) => profile(`Person ${i}`, `MEET-MANY-${1000 + i}`));
+  render(<SavedContacts profiles={many} onLoad={vi.fn()} onDelete={vi.fn()} />);
+  expect(screen.getAllByRole('row')).toHaveLength(101);
+  expect(screen.getByRole('status').textContent).toBe('100 contacts');
+  await user.type(screen.getByRole('textbox', { name: 'Search saved contacts' }), 'Person 42');
+  expect(screen.getByRole('status').textContent).toBe('1 of 100 contacts');
 });
 
 it('shows a no-results state and clears search without deleting profiles', async () => {
@@ -53,15 +53,6 @@ it('shows a no-results state and clears search without deleting profiles', async
   expect(screen.getByText(/No matching contacts/i)).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Clear search' }));
   expect(screen.getByText('Zara')).toBeTruthy();
-});
-
-it('returns to a usable page after the last row of a page is deleted', async () => {
-  const user = userEvent.setup();
-  const { rerender } = render(<SavedContacts profiles={fixtures} onLoad={vi.fn()} onDelete={vi.fn()} />);
-  await user.click(screen.getByRole('button', { name: 'Next page' }));
-  expect(screen.getByText('Nora')).toBeTruthy();
-  rerender(<SavedContacts profiles={fixtures.slice(0, 5)} onLoad={vi.fn()} onDelete={vi.fn()} />);
-  await waitFor(() => expect(screen.getByText('Zara')).toBeTruthy());
 });
 
 it('does not turn unsafe legacy LinkedIn data into an active link', () => {

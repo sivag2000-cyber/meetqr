@@ -12,13 +12,13 @@ function countryName(profile: SavedProfile) {
 // Adapted from coros-hq/shadcn-table-library's data-table columns.
 export function contactColumns(onLoad: (profile: SavedProfile) => void, onDelete: (uid: string) => void): ColumnDef<SavedProfile>[] {
   return [
-    { id: 'name', accessorFn: ({name, title, company, email}) => [name, title, company, email].filter(Boolean).join(' '), header: 'Name', cell: ({row}) => <div className="min-w-40"><div className="font-medium">{row.original.name}</div>{row.original.title || row.original.company ? <div className="text-xs text-muted-foreground">{[row.original.title, row.original.company].filter(Boolean).join(', ')}</div> : null}{row.original.email ? <div className="text-xs text-muted-foreground">{row.original.email}</div> : null}<div className="mt-1 font-mono text-xs text-muted-foreground">{row.original.uid}</div></div> },
+    { id: 'name', accessorFn: ({name, title, company, email}) => [name, title, company, email].filter(Boolean).join(' '), header: 'Name', cell: ({row}) => <div className="sm:min-w-40"><div className="font-medium">{row.original.name}</div>{row.original.title || row.original.company ? <div className="text-xs text-muted-foreground">{[row.original.title, row.original.company].filter(Boolean).join(', ')}</div> : null}{row.original.email ? <div className="text-xs text-muted-foreground">{row.original.email}</div> : null}<div className="font-mono text-xs sm:hidden">{row.original.mobile}</div><div className="mt-1 font-mono text-xs text-muted-foreground">{row.original.uid}</div></div> },
     { id: 'country', accessorFn: countryName, header: 'Country' },
     { accessorKey: 'mobile', header: 'Mobile', cell: ({getValue}) => <span className="font-mono text-xs">{String(getValue())}</span> },
     { accessorKey: 'linkedin', header: 'LinkedIn', enableSorting: false, cell: ({row}) => {
       const link = window.MeetQRContact?.normalizeLinkedIn(row.original.linkedin) || '';
       return link ? <a href={link} target="_blank" rel="noopener noreferrer" className="text-sm underline underline-offset-4">View profile<span className="sr-only"> for {row.original.name}</span></a> : <span className="text-muted-foreground">—</span>;
     } },
-    { id: 'actions', header: 'Actions', enableSorting: false, enableGlobalFilter: false, cell: ({row}) => <div className="flex gap-1"><Button type="button" variant="outline" size="sm" aria-label={`Load ${row.original.name}`} onClick={() => onLoad(row.original)}>Load</Button><Button type="button" variant="ghost" size="sm" aria-label={`Delete ${row.original.name}`} onClick={() => onDelete(row.original.uid)}>Delete</Button></div> },
+    { id: 'actions', header: 'Actions', enableSorting: false, enableGlobalFilter: false, cell: ({row}) => <div className="flex flex-col gap-1 sm:flex-row"><Button type="button" variant="outline" size="sm" aria-label={`Load ${row.original.name}`} onClick={() => onLoad(row.original)}>Load</Button><Button type="button" variant="ghost" size="sm" aria-label={`Delete ${row.original.name}`} onClick={() => onDelete(row.original.uid)}>Delete</Button></div> },
   ];
 }

@@ -47,6 +47,16 @@
     btnCopy: document.getElementById('btn-copy'),
     btnPrint: document.getElementById('btn-print'),
     btnVisitingCard: document.getElementById('btn-visiting-card'),
+    btnBackup: document.getElementById('btn-backup'),
+    btnRestore: document.getElementById('btn-restore'),
+    backupFile: document.getElementById('backup-file'),
+    backupStatus: document.getElementById('backup-status'),
+    restoreDialog: document.getElementById('restore-dialog'),
+    restoreSummary: document.getElementById('restore-summary'),
+    restoreList: document.getElementById('restore-list'),
+    restoreError: document.getElementById('restore-error'),
+    btnRestoreConfirm: document.getElementById('btn-restore-confirm'),
+    btnRestoreCancel: document.getElementById('btn-restore-cancel'),
     toast: document.getElementById('toast'),
     toastText: document.getElementById('toast-text'),
     toastUndo: document.getElementById('toast-undo'),
@@ -63,6 +73,7 @@
   let currentPayload = '';
   let previewRevision = 0;
   let currentVCard = '';
+  let currentSignedLink = '';
   let toastTimer = null;
   let undoAction = null;
 
@@ -95,7 +106,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       els.toast.hidden = true;
-    }, undo ? 10000 : 2400);
+    }, undo ? 10000 : msg.length > 60 ? 5000 : 2400);
   }
 
   function generateUniqueId() {
@@ -277,6 +288,8 @@
     const code = document.getElementById('badge-code');
     code.hidden = true;
     code.textContent = '';
+    document.getElementById('new-code-note').hidden = true;
+    currentSignedLink = '';
     document.getElementById('signing-note').hidden = !signed;
     setLinkMode(format === 'custom');
     if (linkMode) return updateLinkPreview(showErrors);
@@ -308,10 +321,8 @@
       if (valid) {
         els.statusBadge.textContent = generate ? 'Signing…' : 'Ready to sign';
         placeholder.textContent = generate ? 'Signing in this browser…' : 'Select Generate Unique QR Code to sign this card.';
-        if (generate) {
-          showPreviewOnPhone();
-          signPreview(data, revision);
-        }
+        if (generate) showPreviewOnPhone();
+        signPreview(data, revision, generate);
       }
       return false;
     }
@@ -337,17 +348,57 @@
     els.printHint.hidden = false;
   }
 
-  async function signPreview(data, revision) {
+  // The signed link stored with a saved contact, and whether it still holds
+  // the details in the form.
+  async function savedSignedCard(data) {
+    const link = loadSavedProfiles().find(profile => profile.uid === data.uid)?.signedLink;
+    if (!link) return null;
     try {
+      const { verify } = await import('./signing.js');
+      const { contact, code } = await verify(new URL(link).hash);
+      const card = window.MeetQRContact.fromCard(contact);
+      const matches = !!card && Object.keys(card).every(key => card[key] === data[key]);
+      return { link, code, matches };
+    } catch {
+      return null;
+    }
+  }
+
+  function showSignedCard(data, link, code) {
+    if (!renderPreview(window.MeetQRContact.buildVCard(data), link, true)) return false;
+    currentSignedLink = link;
+    const codeEl = document.getElementById('badge-code');
+    codeEl.textContent = 'Comparison code · ' + code;
+    codeEl.hidden = false;
+    return true;
+  }
+
+  // Unchanged details keep the link that was shared before. Only Generate signs.
+  async function signPreview(data, revision, generate) {
+    try {
+      const saved = await savedSignedCard(data);
+      if (revision !== previewRevision) return;
+      if (saved?.matches) {
+        showSignedCard(data, saved.link, saved.code);
+        return;
+      }
+      if (!generate) return;
       const { sign, profileKey } = await import('./signing.js');
       const result = await sign(data, await profileKey(data.uid));
+      const { sameDetails } = await import('./backup.js');
       if (revision !== previewRevision) return;
       const url = new URL('card.html', window.location.href);
       url.hash = result.hash;
-      if (renderPreview(window.MeetQRContact.buildVCard(data), url.href, true)) {
-        const code = document.getElementById('badge-code');
-        code.textContent = 'Comparison code · ' + result.code;
-        code.hidden = false;
+      if (!showSignedCard(data, url.href, result.code)) return;
+      if (saved && saved.code !== result.code) {
+        document.getElementById('new-code-note').hidden = false;
+        return;
+      }
+      const profiles = loadSavedProfiles();
+      const profile = profiles.find(({ uid }) => uid === data.uid);
+      if (profile && sameDetails(profile, data)) {
+        profile.signedLink = url.href;
+        writeSavedProfiles(profiles);
       }
     } catch {
       if (revision !== previewRevision) return;
@@ -496,7 +547,9 @@
     els.linkedin.value = profile.linkedin || '';
     els.uid.value = profile.uid || generateUniqueId();
     updatePreview(false);
-    showToast(`Loaded ${profile.name}`);
+    showToast(profile.signedLink && currentFormat() !== 'signed'
+      ? `Loaded ${profile.name}. For its signed link, choose Signed web card under Advanced options.`
+      : `Loaded ${profile.name}`);
   }
 
   function deleteProfile(uid) {
@@ -515,6 +568,125 @@
     });
     // The Delete button that had focus is gone, so keep Undo within reach.
     els.toastUndo.focus({ preventScroll: true });
+  }
+
+  function counted(count) {
+    return `${count} contact${count === 1 ? '' : 's'}`;
+  }
+
+  async function backUpContacts() {
+    const profiles = loadSavedProfiles();
+    if (!profiles.length) {
+      els.backupStatus.textContent = 'There are no saved contacts to back up yet.';
+      return;
+    }
+    try {
+      const { createBackup } = await import('./backup.js');
+      const { text, count, skipped } = await createBackup(profiles);
+      if (count) downloadFile(`meetqr-backup-${new Date().toLocaleDateString('en-CA')}.json`, text, 'application/json');
+      els.backupStatus.textContent = [
+        count && `Backup file made with ${counted(count)}. Check that it is in your downloads.`,
+        skipped && `${skipped === 1 ? '1 saved contact is' : `${skipped} saved contacts are`} damaged and not in the file.`,
+      ].filter(Boolean).join(' ');
+    } catch {
+      els.backupStatus.textContent = 'The backup could not be made. Reload the page and try again.';
+    }
+  }
+
+  const RESTORE_NOTES = {
+    new: '',
+    same: 'Already saved',
+    link: 'Already saved. This adds its signed link.',
+    changed: 'Saved here with other details or another signed link. Tick to replace it.',
+    copy: 'The same details are saved under another ID. Tick to add a second copy.',
+  };
+  let restore = null;
+
+  function restoreChoices() {
+    return restore.plan.filter((_, index) => restore.boxes[index].checked).map(({ contact }) => contact);
+  }
+
+  function updateRestoreCount() {
+    const chosen = restoreChoices();
+    const total = restore.backup.applyRestore(restore.saved, chosen).length;
+    els.restoreError.textContent = total > MAX_PROFILES
+      ? `This browser holds up to ${MAX_PROFILES} contacts. Untick ${total - MAX_PROFILES} to continue.` : '';
+    window.MeetQRButtons.setDisabled(els.btnRestoreConfirm, !chosen.length || total > MAX_PROFILES);
+  }
+
+  function showRestorePreview(contacts, backup) {
+    const saved = loadSavedProfiles();
+    const plan = backup.planRestore(saved, contacts);
+    const boxes = [];
+    els.restoreList.replaceChildren(...plan.map(({ contact, existing, status }) => {
+      const item = document.createElement('li');
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = status === 'new' || status === 'link';
+      box.disabled = status === 'same';
+      box.addEventListener('change', updateRestoreCount);
+      boxes.push(box);
+      const text = document.createElement('span');
+      const line = (value, tag = 'span') => {
+        if (!value) return;
+        const el = document.createElement(tag);
+        el.textContent = value;
+        text.append(el);
+      };
+      line(contact.name, 'strong');
+      line([contact.mobile, contact.title, contact.company].filter(Boolean).join(' · '));
+      line(contact.signedLink && `Signed link on ${new URL(contact.signedLink).host}`);
+      line(RESTORE_NOTES[status], 'em');
+      if (status === 'changed') line(`Saved now: ${[existing.name, existing.mobile, existing.title, existing.company].filter(Boolean).join(' · ')}`);
+      label.append(box, text);
+      item.append(label);
+      return item;
+    }));
+    restore = { saved, contacts, plan, boxes, backup };
+    const count = (...statuses) => plan.filter(({ status }) => statuses.includes(status)).length;
+    els.restoreSummary.textContent = [
+      `${counted(plan.length)} in this file.`,
+      count('new') && `${count('new')} new.`,
+      count('same', 'link') && `${count('same', 'link')} already saved.`,
+      count('changed') && `${count('changed')} saved but different.`,
+      count('copy') && `${count('copy')} saved under another ID.`,
+      'Nothing changes until you choose Restore.',
+    ].filter(Boolean).join(' ');
+    updateRestoreCount();
+  }
+
+  async function openBackup(file) {
+    els.backupStatus.textContent = '';
+    try {
+      const backup = await import('./backup.js');
+      if (file.size > 5_000_000) throw new Error('This file is too large to be a MeetQR backup.');
+      const contacts = await backup.readBackup(await file.text());
+      if (!contacts.length) throw new Error('This backup has no contacts in it.');
+      showRestorePreview(contacts, backup);
+      els.restoreDialog.showModal();
+    } catch (error) {
+      els.backupStatus.textContent = `${error.message} Your saved contacts were not changed.`;
+    }
+  }
+
+  function restoreContacts() {
+    const { saved, contacts, backup } = restore;
+    const current = loadSavedProfiles();
+    // Another tab can save or delete a contact while the preview is open.
+    if (JSON.stringify(current) !== JSON.stringify(saved)) {
+      showRestorePreview(contacts, backup);
+      els.restoreError.textContent = 'Your saved contacts changed in another tab. Check the list, then choose Restore again.';
+      return;
+    }
+    const chosen = restoreChoices();
+    if (!writeSavedProfiles(backup.applyRestore(current, chosen))) {
+      els.restoreError.textContent = 'This browser couldn’t save the contacts. Nothing was changed.';
+      return;
+    }
+    renderSavedProfiles();
+    els.restoreDialog.close();
+    els.backupStatus.textContent = `Restored ${counted(chosen.length)}.`;
   }
 
   function actionButton(label, style, onClick) {
@@ -613,7 +785,10 @@
       firstInvalid.focus();
       return;
     }
-    const profiles = loadSavedProfiles().filter((p) => p.uid !== data.uid);
+    const saved = loadSavedProfiles();
+    const signedLink = currentSignedLink || saved.find((p) => p.uid === data.uid)?.signedLink;
+    if (signedLink) data.signedLink = signedLink;
+    const profiles = saved.filter((p) => p.uid !== data.uid);
     if (profiles.length >= MAX_PROFILES) {
       showToast(`You have ${profiles.length} saved contacts, which is the limit. Delete one to save another.`);
       return;
@@ -623,6 +798,17 @@
     renderSavedProfiles();
     showToast('Profile saved in this browser');
   });
+
+  els.btnBackup.addEventListener('click', backUpContacts);
+  els.btnRestore.addEventListener('click', () => els.backupFile.click());
+  els.backupFile.addEventListener('change', async () => {
+    const [file] = els.backupFile.files;
+    if (file) await openBackup(file);
+    // Choosing the same file again must fire another change event.
+    els.backupFile.value = '';
+  });
+  els.btnRestoreConfirm.addEventListener('click', restoreContacts);
+  els.btnRestoreCancel.addEventListener('click', () => els.restoreDialog.close());
 
   els.btnDlPng.addEventListener('click', () => {
     if (!currentPayload) return;
