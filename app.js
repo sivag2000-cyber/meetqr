@@ -74,6 +74,9 @@
   let previewRevision = 0;
   let currentVCard = '';
   let currentSignedLink = '';
+  // The saved contact opened with Load. Only this one can be updated.
+  let openedUid = '';
+  let saving = false;
   let toastTimer = null;
   let undoAction = null;
 
@@ -348,20 +351,37 @@
     els.printHint.hidden = false;
   }
 
+  // Ends editing of a saved contact. The details stay in the form, but the next
+  // save makes a new contact. A signed card belongs to one ID, so it goes too.
+  function closeContact(message) {
+    openedUid = '';
+    els.uid.value = '';
+    els.cardUidPill.textContent = 'ID: —';
+    showEditing('');
+    if (currentFormat() !== 'signed') return;
+    previewRevision++;
+    currentSignedLink = '';
+    clearPreview();
+    ['badge-code', 'new-code-note'].forEach(id => { document.getElementById(id).hidden = true; });
+    document.getElementById('badge-code').textContent = '';
+    document.getElementById('qr-placeholder').textContent = message;
+  }
+
+  function showEditing(name) {
+    document.getElementById('editing-note').textContent = name
+      ? `You opened ${name}. Update changes this saved contact. To add someone else, choose Clear first.` : '';
+    const label = name ? 'Update' : 'Save Profile';
+    if (window.MeetQRButtons) window.MeetQRButtons.setLabel(els.btnSaveProfile, label);
+    else els.btnSaveProfile.textContent = label;
+  }
+
   // The signed link stored with a saved contact, and whether it still holds
   // the details in the form.
   async function savedSignedCard(data) {
     const link = loadSavedProfiles().find(profile => profile.uid === data.uid)?.signedLink;
     if (!link) return null;
-    try {
-      const { verify } = await import('./signing.js');
-      const { contact, code } = await verify(new URL(link).hash);
-      const card = window.MeetQRContact.fromCard(contact);
-      const matches = !!card && Object.keys(card).every(key => card[key] === data[key]);
-      return { link, code, matches };
-    } catch {
-      return null;
-    }
+    const { checkSignedLink } = await import('./signed-link.js');
+    return { link, ...await checkSignedLink(data, link) };
   }
 
   function showSignedCard(data, link, code) {
@@ -390,15 +410,22 @@
       const url = new URL('card.html', window.location.href);
       url.hash = result.hash;
       if (!showSignedCard(data, url.href, result.code)) return;
-      if (saved && saved.code !== result.code) {
-        document.getElementById('new-code-note').hidden = false;
+      const note = document.getElementById('new-code-note');
+      if (saved?.code && saved.code !== result.code) {
+        note.textContent = 'This browser doesn’t have the key that signed the saved card, so this card has a different comparison code. The saved card’s original link still works. Choose Update only if you want to replace it.';
+        note.hidden = false;
         return;
       }
       const profiles = loadSavedProfiles();
       const profile = profiles.find(({ uid }) => uid === data.uid);
+      if (profile?.needsSignedCard) {
+        note.textContent = 'If the earlier card was signed in another browser, this comparison code is different from the old one. The earlier card’s link still opens with the old details.';
+        note.hidden = false;
+      }
       if (profile && sameDetails(profile, data)) {
         profile.signedLink = url.href;
-        writeSavedProfiles(profiles);
+        delete profile.needsSignedCard;
+        if (writeSavedProfiles(profiles)) renderSavedProfiles();
       }
     } catch {
       if (revision !== previewRevision) return;
@@ -546,6 +573,8 @@
     els.website.value = profile.website || '';
     els.linkedin.value = profile.linkedin || '';
     els.uid.value = profile.uid || generateUniqueId();
+    openedUid = profile.uid || '';
+    showEditing(openedUid && profile.name);
     updatePreview(false);
     showToast(profile.signedLink && currentFormat() !== 'signed'
       ? `Loaded ${profile.name}. For its signed link, choose Signed web card under Advanced options.`
@@ -558,6 +587,7 @@
     if (index < 0) return;
     const [removed] = profiles.splice(index, 1);
     if (!writeSavedProfiles(profiles)) return;
+    if (uid === openedUid) closeContact('Generate to sign a new card.');
     renderSavedProfiles();
     showToast(`Removed ${removed.name}`, () => {
       const current = loadSavedProfiles();
@@ -582,12 +612,18 @@
     }
     try {
       const { createBackup } = await import('./backup.js');
-      const { text, count, skipped } = await createBackup(profiles);
+      const { text, contacts, count, skipped, dropped } = await createBackup(profiles);
       if (count) downloadFile(`meetqr-backup-${new Date().toLocaleDateString('en-CA')}.json`, text, 'application/json');
       els.backupStatus.textContent = [
         count && `Backup file made with ${counted(count)}. Check that it is in your downloads.`,
+        dropped && `${dropped === 1 ? '1 signed link no longer matched its contact, so it was removed. That contact needs' : `${dropped} signed links no longer matched their contacts, so they were removed. Those contacts need`} a new signed card. Copies already shared still open.`,
         skipped && `${skipped === 1 ? '1 saved contact is' : `${skipped} saved contacts are`} damaged and not in the file.`,
       ].filter(Boolean).join(' ');
+      // The saved list shows the same result as the file.
+      if (dropped && JSON.stringify(loadSavedProfiles()) === JSON.stringify(profiles) &&
+          writeSavedProfiles(profiles.map(profile => contacts.find(({ uid }) => uid === profile?.uid) || profile))) {
+        renderSavedProfiles();
+      }
     } catch {
       els.backupStatus.textContent = 'The backup could not be made. Reload the page and try again.';
     }
@@ -608,7 +644,7 @@
 
   function updateRestoreCount() {
     const chosen = restoreChoices();
-    const total = restore.backup.applyRestore(restore.saved, chosen).length;
+    const total = restore.saved.length + restore.plan.filter(({ existing }, index) => !existing && restore.boxes[index].checked).length;
     els.restoreError.textContent = total > MAX_PROFILES
       ? `This browser holds up to ${MAX_PROFILES} contacts. Untick ${total - MAX_PROFILES} to continue.` : '';
     window.MeetQRButtons.setDisabled(els.btnRestoreConfirm, !chosen.length || total > MAX_PROFILES);
@@ -636,6 +672,7 @@
       };
       line(contact.name, 'strong');
       line([contact.mobile, contact.title, contact.company].filter(Boolean).join(' · '));
+      line(contact.needsSignedCard && 'No signed link. Needs a new signed card.');
       line(contact.signedLink && `Signed link on ${new URL(contact.signedLink).host}`);
       line(RESTORE_NOTES[status], 'em');
       if (status === 'changed') line(`Saved now: ${[existing.name, existing.mobile, existing.title, existing.company].filter(Boolean).join(' · ')}`);
@@ -647,6 +684,8 @@
     const count = (...statuses) => plan.filter(({ status }) => statuses.includes(status)).length;
     els.restoreSummary.textContent = [
       `${counted(plan.length)} in this file.`,
+      contacts.some(({ needsSignedCard }) => needsSignedCard) &&
+        `${counted(contacts.filter(({ needsSignedCard }) => needsSignedCard).length)} without a matching signed link.`,
       count('new') && `${count('new')} new.`,
       count('same', 'link') && `${count('same', 'link')} already saved.`,
       count('changed') && `${count('changed')} saved but different.`,
@@ -670,8 +709,10 @@
     }
   }
 
-  function restoreContacts() {
+  async function restoreContacts() {
     const { saved, contacts, backup } = restore;
+    const chosen = restoreChoices();
+    const next = await backup.applyRestore(saved, chosen);
     const current = loadSavedProfiles();
     // Another tab can save or delete a contact while the preview is open.
     if (JSON.stringify(current) !== JSON.stringify(saved)) {
@@ -679,14 +720,20 @@
       els.restoreError.textContent = 'Your saved contacts changed in another tab. Check the list, then choose Restore again.';
       return;
     }
-    const chosen = restoreChoices();
-    if (!writeSavedProfiles(backup.applyRestore(current, chosen))) {
+    if (!writeSavedProfiles(next)) {
       els.restoreError.textContent = 'This browser couldn’t save the contacts. Nothing was changed.';
       return;
     }
+    const restored = next.filter(({ uid }) => chosen.some(contact => contact.uid === uid));
+    const withoutLink = restored.filter(({ signedLink }) => !signedLink).length;
+    const flagged = restored.filter(({ needsSignedCard }) => needsSignedCard).length;
+    if (chosen.some(({ uid }) => uid === openedUid)) closeContact('Load the contact to see its card again.');
     renderSavedProfiles();
     els.restoreDialog.close();
-    els.backupStatus.textContent = `Restored ${counted(chosen.length)}.`;
+    els.backupStatus.textContent = [
+      `Restored ${counted(chosen.length)}, ${withoutLink || 'none'} without a signed link.`,
+      flagged && `${flagged} of them ${flagged === 1 ? 'needs' : 'need'} a new signed card.`,
+    ].filter(Boolean).join(' ');
   }
 
   function actionButton(label, style, onClick) {
@@ -724,6 +771,8 @@
   });
 
   els.regenUid.addEventListener('click', () => {
+    openedUid = '';
+    showEditing('');
     els.uid.value = generateUniqueId();
     updatePreview(false);
     showToast('Generated new unique ID');
@@ -756,6 +805,8 @@
     els.title.value = 'Product Designer';
     els.website.value = 'https://www.example.com';
     els.linkedin.value = 'https://www.linkedin.com/in/aarav-sharma';
+    openedUid = '';
+    showEditing('');
     els.uid.value = generateUniqueId();
     updatePreview(true);
     showToast('Sample profile loaded');
@@ -771,6 +822,8 @@
     els.country.value = 'IN';
     updateCountryDisplay();
     els.uid.value = '';
+    openedUid = '';
+    showEditing('');
     [els.errName, els.errMobile, els.errEmail, els.errCompany, els.errTitle, els.errWebsite,
       els.errLinkedin, els.errWhatsapp].forEach((error) => { error.textContent = ''; });
     [els.name, els.mobile, els.email, els.company, els.title, els.website,
@@ -778,26 +831,50 @@
     updatePreview(false);
   });
 
-  els.btnSaveProfile.addEventListener('click', () => {
-    if (linkMode) return;
+  // Save adds a contact, or updates the one that was opened.
+  async function saveContact() {
+    if (linkMode || saving) return;
     const { valid, firstInvalid, data } = validateForm(true);
     if (!valid) {
       firstInvalid.focus();
       return;
     }
+    const updating = !!openedUid;
+    const existing = updating ? loadSavedProfiles().find((p) => p.uid === openedUid) : undefined;
+    const signedLink = currentSignedLink || existing?.signedLink;
+    let contact = existing?.needsSignedCard ? { ...data, needsSignedCard: true } : data;
+    if (signedLink) {
+      saving = true;
+      try {
+        const { withCheckedLink } = await import('./signed-link.js');
+        contact = await withCheckedLink({ ...contact, signedLink });
+      } catch {
+        showToast('The contact could not be saved. Reload the page and try again.');
+        return;
+      } finally {
+        saving = false;
+      }
+    }
     const saved = loadSavedProfiles();
-    const signedLink = currentSignedLink || saved.find((p) => p.uid === data.uid)?.signedLink;
-    if (signedLink) data.signedLink = signedLink;
+    // Choosing Save twice must not add the same contact twice.
+    if (!updating && !signedLink && saved.some((p) => Object.keys(data).every((key) => key === 'uid' || p[key] === data[key]))) {
+      showToast(`${data.name} is already saved with these details.`);
+      return;
+    }
     const profiles = saved.filter((p) => p.uid !== data.uid);
     if (profiles.length >= MAX_PROFILES) {
       showToast(`You have ${profiles.length} saved contacts, which is the limit. Delete one to save another.`);
       return;
     }
-    profiles.unshift(data);
+    profiles.unshift(contact);
     if (!writeSavedProfiles(profiles)) return;
+    closeContact(`${data.name} is saved. Load the contact to see its card again.`);
     renderSavedProfiles();
-    showToast('Profile saved in this browser');
-  });
+    showToast(signedLink && !contact.signedLink
+      ? `Updated ${data.name}. The old signed link was removed because it holds other details. Copies already shared still open.`
+      : `${updating ? 'Updated' : 'Saved'} ${data.name} in this browser`);
+  }
+  els.btnSaveProfile.addEventListener('click', saveContact);
 
   els.btnBackup.addEventListener('click', backUpContacts);
   els.btnRestore.addEventListener('click', () => els.backupFile.click());

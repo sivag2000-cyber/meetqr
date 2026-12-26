@@ -58,11 +58,14 @@ Keep analytics, remote scripts and contact logging off both routes.
 `backup.js` makes and reads the backup file; `app.js` shows the preview. The file is JSON: `{ app, kind, version, created, contacts, checksum }`. The checksum is the SHA-256 of `JSON.stringify(contacts)`. It detects damage and hand edits, but does not prove who made the file.
 
 - Each contact is a saved profile, unchanged. `signedLink` holds the original signed card link, byte for byte. Signing keys are never in the file.
+- `signed-link.js` is the one check behind Save, Backup and Restore. It verifies the signature, then compares only the fields the link covers (`SIGNED_FIELDS` in `signing.js`, which `sign` and `verify` also read). If they differ, the contact is kept without the link and marked `needsSignedCard`. Nothing is signed again automatically.
+- **Dropping a link does not revoke copies already shared.** They still open and verify, with the details they were signed with.
 - A signed link is stored when a signed card is generated for a saved contact, or when a contact is saved while its signed card is showing. Links made before this feature were not stored.
-- One damaged contact, a wrong checksum or an unknown version rejects the whole file, and nothing is written. A restore is one write, after the user confirms the preview.
+- One malformed contact, a wrong checksum or an unknown version rejects the whole file, and nothing is written. A restore is one write, after the user confirms the preview.
 - Contacts are matched by ID. The preview unticks contacts that are saved with different details, or saved under another ID.
 - While the form matches a stored link, Signed web card shows that link instead of signing again. In a browser without the original key, changed details are signed with a new key, and the page says that the comparison code is different.
-- After changing the file's contents, raise `VERSION` in `backup.js` and keep reading older versions.
+- After changing the file's contents, raise `VERSION` in `backup.js` and keep reading older versions. Version 2 added `needsSignedCard`.
+- Save adds a contact, then clears the form's ID so the next person is a new contact. Update appears only after Load.
 
 ## Deploy to HTTPS on Vercel
 

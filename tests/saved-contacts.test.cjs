@@ -99,3 +99,94 @@ test('bug 3: a restored contact does not take a local link that holds other deta
   assert.equal(row.signedLink, undefined);
   assert.equal(row.needsSignedCard, true);
 });
+
+test('an opened contact is updated in place, and Update ends when it is saved', async () => {
+  const local = await signedContact();
+  const page = openPage('index.html', '', [local]);
+  const button = page.elements.get('btn-save-profile');
+  await loadRow(page, 0);
+  assert.equal(button.textContent, 'Update');
+  // Saving without a change keeps the exact link and adds no flag.
+  await save(page);
+  assert.deepEqual(rows(page), [local]);
+  assert.notEqual(button.textContent, 'Update');
+  assert.equal(page.elements.get('input-uid').value, '');
+  await save(page);
+  assert.equal(rows(page).length, 1, 'saving the same details again adds nothing');
+  await type(page, { 'input-name': 'Bala' });
+  await save(page);
+  assert.deepEqual(rows(page).map(({ name }) => name), ['Bala', 'Asha']);
+});
+
+test('the comparison code goes when the link goes', async () => {
+  const page = openPage('index.html', '', [await signedContact()]);
+  const e = page.elements;
+  const code = e.get('badge-code');
+  await loadRow(page, 0);
+  e.get('select-format').value = 'signed';
+  await e.get('select-format').dispatch('change');
+  await until(() => !code.hidden);
+  await type(page, { 'input-mobile': '91234 56789' });
+  await save(page);
+  assert.equal(code.hidden, true);
+  assert.equal(code.textContent, '');
+  await loadRow(page, 0);
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.equal(code.hidden, true);
+  assert.equal(e.get('status-badge').textContent, 'Ready to sign');
+  // Generating a new card clears the flag.
+  await e.get('contact-form').dispatch('submit');
+  await until(() => rows(page)[0].signedLink);
+  assert.equal(rows(page)[0].needsSignedCard, undefined);
+});
+
+test('every signed field is compared, and only signed fields are', async () => {
+  const { SIGNED_FIELDS } = await load();
+  const { withCheckedLink } = await import('../signed-link.js');
+  const local = await signedContact({ email: 'a@example.com', linkedin: 'https://www.linkedin.com/in/asha' });
+  assert.equal(await withCheckedLink(local), local);
+  for (const key of Object.keys(SIGNED_FIELDS).filter(name => name !== 'date')) {
+    const { signedLink, ...rest } = { ...local, [key]: key === 'whatsappLink' ? false : 'changed' };
+    assert.deepEqual(await withCheckedLink({ ...rest, signedLink }), { ...rest, needsSignedCard: true }, key);
+  }
+  assert.equal((await withCheckedLink({ ...local, country: 'NP' })).signedLink, local.signedLink);
+
+  // Older links cover six fields, so later details don't affect them.
+  const { createKey } = await load();
+  const pair = await createKey();
+  const encode = bytes => Buffer.from(bytes).toString('base64url');
+  const fields = ['MEET-TEST-0001', 'Asha', '+919876543210', 'A', 'https://www.linkedin.com/in/asha', '2026-01-31'];
+  const message = `#s1=${encode(JSON.stringify(fields))}.${encode(await crypto.subtle.exportKey('raw', pair.publicKey))}`;
+  const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, Buffer.from('MeetQR' + message));
+  const old = contact({ whatsapp: 'A', linkedin: fields[4], signedLink: `https://meetqr.test/card.html${message}.${encode(signature)}` });
+  for (const change of [{ title: 'Manager' }, { email: 'b@example.com' }, { whatsappLink: false }]) {
+    assert.equal((await withCheckedLink({ ...old, ...change })).signedLink, old.signedLink);
+  }
+  assert.equal((await withCheckedLink({ ...old, linkedin: '' })).signedLink, undefined);
+});
+
+test('a backup made before this check drops a stale link and keeps the contact', async () => {
+  const { createHash } = require('node:crypto');
+  const { readBackup, createBackup } = await load();
+  const stale = { ...await signedContact(), mobile: '+919123456789' };
+  const contacts = [stale];
+  const [restored] = await readBackup(JSON.stringify({ app: 'MeetQR', kind: 'contacts-backup', version: 1, contacts,
+    checksum: createHash('sha256').update(JSON.stringify(contacts)).digest('hex') }));
+  const { signedLink, ...plain } = stale;
+  assert.deepEqual(restored, { ...plain, needsSignedCard: true });
+  const { dropped, text } = await createBackup([stale]);
+  assert.equal(dropped, 1);
+  assert.doesNotMatch(text, /signedLink/);
+});
+
+test('the stored international number round-trips exactly', async () => {
+  const { createBackup, readBackup, applyRestore } = await load();
+  for (const typed of ['98765 43210', '098765 43210', '+91 98765-43210']) {
+    const page = openPage('index.html');
+    await type(page, { 'input-name': 'Asha', 'input-mobile': typed });
+    await save(page);
+    assert.equal(rows(page)[0].mobile, '+919876543210');
+    const restored = await applyRestore([], await readBackup((await createBackup(rows(page))).text));
+    assert.deepEqual(restored, rows(page));
+  }
+});

@@ -11,6 +11,7 @@ export type SavedProfile = {
   website?: string;
   linkedin?: string;
   signedLink?: string;
+  needsSignedCard?: boolean;
 };
 export type ContactsProps = {
   profiles: SavedProfile[];

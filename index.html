@@ -200,7 +200,8 @@
             </details>
           </fieldset>
 
-          <p id="signing-note" class="panel-desc" hidden>Generate to sign. Save the profile to keep its link and code in this browser. A new ID or clearing site data changes the code. Anyone using this browser profile can sign. Only the HTTPS card carries the signature, not the .vcf download.</p>
+          <p id="signing-note" class="panel-desc" hidden>Generate to sign. Save the profile to keep its link and code in this browser. If you change a detail on the card later, the saved link is removed and the contact needs a new signed card. Links you already shared still open with the old details. A new ID or clearing site data changes the code. Anyone using this browser profile can sign. Only the HTTPS card carries the signature, not the .vcf download.</p>
+          <p id="editing-note" class="field-hint" role="status"></p>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary">Generate Unique QR Code</button>
             <button type="button" id="btn-save-profile" class="btn btn-secondary">Save Profile</button>
@@ -237,7 +238,7 @@
           </div>
           <div class="card-details">
             <p id="badge-code" class="comparison-code" hidden></p>
-            <p id="new-code-note" class="field-hint" hidden>This browser doesn’t have the key that signed the saved card, so this card has a different comparison code. The saved card’s original link still works. Choose Save Profile only if you want to replace it.</p>
+            <p id="new-code-note" class="field-hint" hidden></p>
             <h3 id="card-name">Your Name</h3>
             <p id="card-role-row" class="card-role" hidden><span id="card-role"></span></p>
             <ul class="card-meta">
@@ -309,7 +310,7 @@
       <div class="backup">
         <div>
           <h3>Backup</h3>
-          <p>Save your contacts as one file, then restore them here or in another browser. Anyone with the file can read the contacts. It includes the signed links saved with them, but not your signing keys.</p>
+          <p>Save your contacts as one file, then restore them here or in another browser. Anyone with the file can read the contacts. It includes each signed link that still matches its contact, but not your signing keys.</p>
         </div>
         <div class="backup-actions">
           <button type="button" id="btn-backup" class="btn btn-secondary">Back up contacts</button>

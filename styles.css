@@ -325,7 +325,7 @@ body {
 .backup p { margin: 4px 0 0; max-width: 62ch; font-size: 0.9rem; color: var(--text-muted); }
 .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 #backup-status { grid-column: 1 / -1; margin: 0; color: var(--text); font-weight: 600; }
-#backup-status:empty { display: none; }
+#backup-status:empty, #editing-note:empty { display: none; }
 @media (max-width: 760px) { .backup { grid-template-columns: minmax(0, 1fr); } }
 
 #restore-dialog { margin: auto; width: min(34rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); color: var(--text); }
