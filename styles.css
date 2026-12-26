@@ -328,6 +328,17 @@ body {
 #backup-status:empty, #editing-note:empty { display: none; }
 @media (max-width: 760px) { .backup { grid-template-columns: minmax(0, 1fr); } }
 
+#same-person-dialog { margin: auto; width: min(30rem, calc(100% - 2rem)); color: var(--text); }
+#same-person-dialog::backdrop { background: color-mix(in srgb, var(--text) 40%, transparent); }
+#same-person-dialog p { margin: 0 0 12px; }
+#same-person-changes:empty { display: none; }
+#same-person-changes { margin: 0 0 16px; padding: 0; border-block: 1px solid var(--border); }
+#same-person-changes li { padding: 8px 0; overflow-wrap: anywhere; }
+#same-person-changes li + li { border-top: 1px solid var(--border); }
+#same-person-changes strong, #same-person-changes span { display: block; }
+#same-person-changes strong { font-weight: 600; }
+#same-person-changes span { font-size: 0.9rem; }
+
 #restore-dialog { margin: auto; width: min(34rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); color: var(--text); }
 #restore-dialog[open] { display: flex; flex-direction: column; }
 #restore-dialog::backdrop { background: color-mix(in srgb, var(--text) 40%, transparent); }
@@ -337,9 +348,11 @@ body {
 #restore-list label { display: flex; gap: 12px; padding: 10px 2px; cursor: pointer; }
 #restore-list label:has(:disabled) { color: var(--text-muted); cursor: default; }
 #restore-list input { width: 1.1rem; height: 1.1rem; margin-top: 0.2rem; flex-shrink: 0; accent-color: var(--primary); }
-#restore-list span span, #restore-list em, #restore-list strong { display: block; overflow-wrap: anywhere; }
+#restore-list span span, #restore-list em, #restore-list strong, #restore-list .restore-copy > span { display: block; overflow-wrap: anywhere; }
 #restore-list strong { font-weight: 600; }
 #restore-list span span { font-size: 0.85rem; color: var(--text-muted); }
+#restore-list select { display: block; min-height: 44px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+#restore-list .restore-copy { padding: 10px 2px 10px calc(1.1rem + 14px); }
 #restore-list em { font-size: 0.85rem; font-style: normal; font-weight: 600; }
 
 .guide-link a, .help-page a { text-decoration: underline; text-underline-offset: 0.18em; }

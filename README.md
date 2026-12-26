@@ -67,6 +67,8 @@ Keep analytics, remote scripts and contact logging off both routes.
 - While the form matches a stored link, Signed web card shows that link instead of signing again. In a browser without the original key, changed details are signed with a new key, and the page says that the comparison code is different.
 - After changing the file's contents, raise `VERSION` in `backup.js` and keep reading older versions. Version 2 added `needsSignedCard`.
 - Save adds a contact, then clears the form's ID so the next person is a new contact. The card, its code and the downloads stay on screen. Update appears only after Load.
+- A saved name and mobile number are one person (`samePerson` in `contact.js`), ignoring case, spaces and how the number was typed. Saving that person again asks whether to update the saved contact or save a second card. If every detail matches, the saved ID and card are used again. Restore offers the same choice.
+- The list marks rows that share a name and number as possible duplicates. The mark is worked out when the list is drawn, not stored, and nothing is deleted.
 
 ## Deploy to HTTPS on Vercel
 

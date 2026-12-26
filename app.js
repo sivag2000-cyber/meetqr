@@ -57,6 +57,14 @@
     restoreError: document.getElementById('restore-error'),
     btnRestoreConfirm: document.getElementById('btn-restore-confirm'),
     btnRestoreCancel: document.getElementById('btn-restore-cancel'),
+    samePersonDialog: document.getElementById('same-person-dialog'),
+    samePersonHeading: document.getElementById('same-person-heading'),
+    samePersonSaved: document.getElementById('same-person-saved'),
+    samePersonChanges: document.getElementById('same-person-changes'),
+    samePersonLink: document.getElementById('same-person-link'),
+    btnSamePersonUpdate: document.getElementById('btn-same-person-update'),
+    btnSamePersonSecond: document.getElementById('btn-same-person-second'),
+    btnSamePersonCancel: document.getElementById('btn-same-person-cancel'),
     toast: document.getElementById('toast'),
     toastText: document.getElementById('toast-text'),
     toastUndo: document.getElementById('toast-undo'),
@@ -78,6 +86,8 @@
   // The saved contact opened with Load. Only this one can be updated.
   let openedUid = '';
   let saving = false;
+  // New ID was chosen, so a saved person's ID is not used again.
+  let wantsNewId = false;
   let toastTimer = null;
   let undoAction = null;
 
@@ -142,6 +152,19 @@
     return els.typeLink.checked ? 'custom' : els.format.value;
   }
 
+  // The ID for the form's contact. A saved person whose details all match keeps
+  // their ID, so the saved card is used again, unless New ID asked for another.
+  // Any other contact gets an ID that no saved contact uses.
+  function formId(data) {
+    const current = els.uid.value;
+    if (openedUid) return current;
+    const saved = loadSavedProfiles();
+    const { findSamePerson, changedDetails } = window.MeetQRContact;
+    const match = wantsNewId ? null : findSamePerson(saved, data);
+    if (match && !changedDetails(match, data).length) return match.uid;
+    return current && !saved.some(profile => profile?.uid === current) ? current : generateUniqueId();
+  }
+
   // show: true reports every problem (Generate or Save), and an input reports
   // only that field's problem once something has been entered in it.
   function validateForm(show, format) {
@@ -188,7 +211,7 @@
       }
     });
 
-    if (!firstInvalid && !els.uid.value) els.uid.value = generateUniqueId();
+    if (!firstInvalid) els.uid.value = formId(data);
     data.uid = els.uid.value;
     return { valid: !firstInvalid, firstInvalid, hasRequired: contact.safeField(data.name) && !!data.mobile, data };
   }
@@ -376,7 +399,9 @@
     document.getElementById('qr-placeholder').textContent = message;
   }
 
+  // Runs whenever the form starts on another contact.
   function showEditing(name) {
+    wantsNewId = false;
     document.getElementById('editing-note').textContent = name
       ? `You opened ${name}. Update changes this saved contact. To add someone else, choose Clear first.` : '';
     const label = name ? 'Update' : 'Save Profile';
@@ -415,14 +440,13 @@
       if (!generate) return;
       const { sign, profileKey } = await import('./signing.js');
       const result = await sign(data, await profileKey(data.uid));
-      const { sameDetails } = await import('./backup.js');
       if (revision !== previewRevision) return;
       const url = new URL('card.html', window.location.href);
       url.hash = result.hash;
       if (!showSignedCard(data, url.href, result.code)) return;
       const note = document.getElementById('new-code-note');
       if (saved?.code && saved.code !== result.code) {
-        note.textContent = 'This browser doesn’t have the key that signed the saved card, so this card has a different comparison code. The saved card’s original link still works. Choose Update only if you want to replace it.';
+        note.textContent = 'This browser doesn’t have the key that signed the saved card, so this card has a different comparison code. The saved card’s original link still works. Save this card to the contact only if you want to replace it.';
         note.hidden = false;
         return;
       }
@@ -432,7 +456,7 @@
         note.textContent = 'If the earlier card was signed in another browser, this comparison code is different from the old one. The earlier card’s link still opens with the old details.';
         note.hidden = false;
       }
-      if (profile && sameDetails(profile, data)) {
+      if (profile && !window.MeetQRContact.changedDetails(profile, data).length) {
         profile.signedLink = url.href;
         delete profile.needsSignedCard;
         if (writeSavedProfiles(profiles)) renderSavedProfiles();
@@ -644,35 +668,34 @@
     same: 'Already saved',
     link: 'Already saved. This adds its signed link.',
     changed: 'Saved here with other details or another signed link. Tick to replace it.',
-    copy: 'The same details are saved under another ID. Tick to add a second copy.',
+    copy: 'The same name and number are saved under another ID. Choose what to do.',
   };
   let restore = null;
 
+  // Each contact in the file is skipped (''), added ('add') or put in place of a
+  // saved one ('update'). updates lists saved contacts replaced under another ID.
   function restoreChoices() {
-    return restore.plan.filter((_, index) => restore.boxes[index].checked).map(({ contact }) => contact);
+    const chosen = restore.plan.map((row, index) => ({ ...row, choice: restore.picks[index]() })).filter(({ choice }) => choice);
+    const updates = new Map(chosen.filter(({ match, choice }) => match && choice === 'update').map(({ contact, match }) => [contact.uid, match.uid]));
+    const targets = chosen.filter(({ choice }) => choice === 'update').map(({ existing, match }) => (existing || match).uid);
+    return { contacts: chosen.map(({ contact }) => contact), updates, targets, added: chosen.length - targets.length };
   }
 
   function updateRestoreCount() {
-    const chosen = restoreChoices();
-    const total = restore.saved.length + restore.plan.filter(({ existing }, index) => !existing && restore.boxes[index].checked).length;
-    els.restoreError.textContent = total > MAX_PROFILES
-      ? `This browser holds up to ${MAX_PROFILES} contacts. Untick ${total - MAX_PROFILES} to continue.` : '';
-    window.MeetQRButtons.setDisabled(els.btnRestoreConfirm, !chosen.length || total > MAX_PROFILES);
+    const { contacts, targets, added } = restoreChoices();
+    const extra = restore.saved.length + added - MAX_PROFILES;
+    els.restoreError.textContent = extra > 0
+      ? `This browser holds up to ${MAX_PROFILES} contacts. Leave out ${extra} to continue.`
+      : new Set(targets).size < targets.length ? 'Two contacts in this file would update the same saved contact. Choose Update for only one of them.' : '';
+    window.MeetQRButtons.setDisabled(els.btnRestoreConfirm, !contacts.length || !!els.restoreError.textContent);
   }
 
   function showRestorePreview(contacts, backup) {
     const saved = loadSavedProfiles();
     const plan = backup.planRestore(saved, contacts);
-    const boxes = [];
-    els.restoreList.replaceChildren(...plan.map(({ contact, existing, status }) => {
+    const picks = [];
+    els.restoreList.replaceChildren(...plan.map(({ contact, existing, match, status }) => {
       const item = document.createElement('li');
-      const label = document.createElement('label');
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.checked = status === 'new' || status === 'link';
-      box.disabled = status === 'same';
-      box.addEventListener('change', updateRestoreCount);
-      boxes.push(box);
       const text = document.createElement('span');
       const line = (value, tag = 'span') => {
         if (!value) return;
@@ -685,12 +708,41 @@
       line(contact.needsSignedCard && 'No signed link. Needs a new signed card.');
       line(contact.signedLink && `Signed link on ${new URL(contact.signedLink).host}`);
       line(RESTORE_NOTES[status], 'em');
-      if (status === 'changed') line(`Saved now: ${[existing.name, existing.mobile, existing.title, existing.company].filter(Boolean).join(' · ')}`);
+      const current = existing || match;
+      if (status === 'changed' || match) line(`Saved now: ${[current.name, current.mobile, current.title, current.company, match?.uid].filter(Boolean).join(' · ')}`);
+      if (match) {
+        const { DETAILS, changedDetails } = window.MeetQRContact;
+        const changes = changedDetails(match, contact).map(key => DETAILS[key]);
+        line(changes.length ? `Different: ${changes.join(', ')}` : 'All the details are the same.');
+        const select = document.createElement('select');
+        select.ariaLabel = `What to do with ${contact.name}`;
+        select.append(...[['', 'Leave out'], ['update', 'Update the saved contact'], ['add', 'Add as a second card']].map(([value, words]) => {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = words;
+          return option;
+        }));
+        select.value = '';
+        select.addEventListener('change', updateRestoreCount);
+        picks.push(() => select.value);
+        const row = document.createElement('div');
+        row.className = 'restore-copy';
+        row.append(text, select);
+        item.append(row);
+        return item;
+      }
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = status === 'new' || status === 'link';
+      box.disabled = status === 'same';
+      box.addEventListener('change', updateRestoreCount);
+      picks.push(() => box.checked ? (existing ? 'update' : 'add') : '');
       label.append(box, text);
       item.append(label);
       return item;
     }));
-    restore = { saved, contacts, plan, boxes, backup };
+    restore = { saved, contacts, plan, picks, backup };
     const count = (...statuses) => plan.filter(({ status }) => statuses.includes(status)).length;
     els.restoreSummary.textContent = [
       `${counted(plan.length)} in this file.`,
@@ -699,7 +751,7 @@
       count('new') && `${count('new')} new.`,
       count('same', 'link') && `${count('same', 'link')} already saved.`,
       count('changed') && `${count('changed')} saved but different.`,
-      count('copy') && `${count('copy')} saved under another ID.`,
+      count('copy') && `${count('copy')} saved under another ID, so choose what to do with ${count('copy') === 1 ? 'it' : 'them'}.`,
       'Nothing changes until you choose Restore.',
     ].filter(Boolean).join(' ');
     updateRestoreCount();
@@ -721,8 +773,8 @@
 
   async function restoreContacts() {
     const { saved, contacts, backup } = restore;
-    const chosen = restoreChoices();
-    const next = await backup.applyRestore(saved, chosen);
+    const { contacts: chosen, updates, targets } = restoreChoices();
+    const next = await backup.applyRestore(saved, chosen, updates);
     const current = loadSavedProfiles();
     // Another tab can save or delete a contact while the preview is open.
     if (JSON.stringify(current) !== JSON.stringify(saved)) {
@@ -734,10 +786,11 @@
       els.restoreError.textContent = 'This browser couldn’t save the contacts. Nothing was changed.';
       return;
     }
-    const restored = next.filter(({ uid }) => chosen.some(contact => contact.uid === uid));
+    const ids = new Set(chosen.flatMap(({ uid }) => [uid, updates.get(uid)]));
+    const restored = next.filter(({ uid }) => ids.has(uid));
     // Contacts that never had a signed link lost nothing, so they aren't counted.
     const dropped = restored.filter(({ needsSignedCard }) => needsSignedCard).length;
-    chosen.forEach(({ uid }) => forgetContact(uid, 'Load the contact to see its card again.'));
+    targets.forEach(uid => forgetContact(uid, 'Load the contact to see its card again.'));
     renderSavedProfiles();
     els.restoreDialog.close();
     els.backupStatus.textContent = `Restored ${counted(chosen.length)}` + (!dropped ? '.'
@@ -781,6 +834,7 @@
   els.regenUid.addEventListener('click', () => {
     openedUid = '';
     showEditing('');
+    wantsNewId = true;
     els.uid.value = generateUniqueId();
     updatePreview(false);
     showToast('Generated new unique ID');
@@ -839,17 +893,61 @@
     updatePreview(false);
   });
 
-  // Save adds a contact, or updates the one that was opened.
-  async function saveContact() {
+  function askAboutSamePerson(match, data) {
+    const { DETAILS, changedDetails } = window.MeetQRContact;
+    const shown = (contact, key) => key === 'whatsappLink' ? (contact[key] !== false ? 'On' : 'Off') : contact[key] || 'none';
+    const changes = changedDetails(match, data);
+    els.samePersonHeading.textContent = `${match.name} is already saved`;
+    els.samePersonSaved.textContent = `${match.name}, ${match.mobile}, is saved with the ID ${match.uid}. ` +
+      (changes.length ? 'These details are different:' : 'All the details are the same, but this card has a new ID.');
+    els.samePersonChanges.replaceChildren(...changes.map(key => {
+      const item = document.createElement('li');
+      const lines = [['strong', DETAILS[key]], ['span', `Saved: ${shown(match, key)}`], ['span', `New: ${shown(data, key)}`]];
+      item.append(...lines.map(([tag, text]) => {
+        const line = document.createElement(tag);
+        line.textContent = text;
+        return line;
+      }));
+      return item;
+    }));
+    const hasLink = !!match.signedLink && !match.needsSignedCard;
+    els.samePersonLink.hidden = !hasLink;
+    els.samePersonLink.textContent = !hasLink ? '' : (currentSigned?.uid === data.uid
+      ? 'Updating replaces its signed link and comparison code with the ones on this card.'
+      : 'Updating removes its signed link if a detail on the signed card changed.') + ' Links you already shared still open.';
+    const choose = choice => () => {
+      els.samePersonDialog.close();
+      return saveContact(choice);
+    };
+    els.btnSamePersonUpdate.onclick = choose({ update: match.uid });
+    els.btnSamePersonSecond.onclick = choose({ second: true });
+    els.samePersonDialog.showModal();
+  }
+
+  // Save adds a contact, or updates the one that was opened. When the person is
+  // already saved, it asks whether to update that contact or add a second card.
+  async function saveContact({ update = '', second = false } = {}) {
     if (linkMode || saving) return;
     const { valid, firstInvalid, data } = validateForm(true);
     if (!valid) {
       firstInvalid.focus();
       return;
     }
-    const updating = !!openedUid;
-    const existing = updating ? loadSavedProfiles().find((p) => p.uid === openedUid) : undefined;
-    const signedLink = (currentSigned?.uid === data.uid && currentSigned.link) || existing?.signedLink;
+    const target = openedUid || update;
+    const updating = !!target;
+    const existing = updating ? loadSavedProfiles().find((p) => p.uid === target) : undefined;
+    const { findSamePerson, changedDetails } = window.MeetQRContact;
+    const match = findSamePerson(loadSavedProfiles(), data, openedUid || undefined);
+    if (match && !updating && !second) {
+      const newCard = currentSigned?.uid === data.uid && data.uid !== match.uid;
+      if (changedDetails(match, data).length || newCard) askAboutSamePerson(match, data);
+      else showToast(`${data.name} is already saved with these details.`);
+      return;
+    }
+    const shownLink = currentSigned?.uid === data.uid ? currentSigned.link : '';
+    // Without a new signed card, an updated contact keeps its ID and signing key.
+    if (updating && !shownLink) data.uid = target;
+    const signedLink = shownLink || existing?.signedLink;
     let contact = existing?.needsSignedCard ? { ...data, needsSignedCard: true } : data;
     if (signedLink) {
       saving = true;
@@ -864,12 +962,7 @@
       }
     }
     const saved = loadSavedProfiles();
-    // Choosing Save twice must not add the same contact twice.
-    if (!updating && !signedLink && saved.some((p) => Object.keys(data).every((key) => key === 'uid' || p[key] === data[key]))) {
-      showToast(`${data.name} is already saved with these details.`);
-      return;
-    }
-    const profiles = saved.filter((p) => p.uid !== data.uid);
+    const profiles = saved.filter((p) => p.uid !== data.uid && p.uid !== target);
     if (profiles.length >= MAX_PROFILES) {
       showToast(`You have ${profiles.length} saved contacts, which is the limit. Delete one to save another.`);
       return;
@@ -880,9 +973,11 @@
     renderSavedProfiles();
     showToast(signedLink && !contact.signedLink
       ? `Updated ${data.name}. The old signed link was removed because it holds other details. Copies already shared still open.`
-      : `${updating ? 'Updated' : 'Saved'} ${data.name} in this browser`);
+      : second ? `Saved a second card for ${data.name}. Both are marked as possible duplicates.`
+        : `${updating ? 'Updated' : 'Saved'} ${data.name} in this browser`);
   }
-  els.btnSaveProfile.addEventListener('click', saveContact);
+  els.btnSaveProfile.addEventListener('click', () => saveContact());
+  els.btnSamePersonCancel.addEventListener('click', () => els.samePersonDialog.close());
 
   els.btnBackup.addEventListener('click', backUpContacts);
   els.btnRestore.addEventListener('click', () => els.backupFile.click());

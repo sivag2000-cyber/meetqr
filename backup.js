@@ -4,13 +4,15 @@
 // A file is { app, kind, version, created, contacts, checksum }. A contact is a
 // saved profile (see contact.js) with its original signed link, if it still
 // matches the contact. Signing keys are never included.
+import './contact.js';
 import { withCheckedLink } from './signed-link.js';
+
+const { DETAILS, changedDetails, findSamePerson } = globalThis.MeetQRContact;
 
 // Version 2 added needsSignedCard.
 const VERSION = 2;
 const MAX_FIELD = 4096;
-const DETAILS = ['name', 'country', 'mobile', 'whatsapp', 'email', 'company', 'title', 'website', 'linkedin'];
-const TEXT_FIELDS = ['uid', ...DETAILS, 'signedLink'];
+const TEXT_FIELDS = ['uid', ...Object.keys(DETAILS).filter(key => key !== 'whatsappLink'), 'signedLink'];
 const FLAGS = ['whatsappLink', 'needsSignedCard'];
 const FIELDS = [...TEXT_FIELDS, ...FLAGS];
 
@@ -74,40 +76,40 @@ export async function readBackup(text) {
   return Promise.all(file.contacts.map(withCheckedLink));
 }
 
-// Profiles saved by older versions leave out newer fields.
-export function sameDetails(a, b) {
-  return DETAILS.every(key => (a[key] || '') === (b[key] || '')) &&
-    (a.whatsappLink !== false) === (b.whatsappLink !== false);
-}
-
 // Compares each contact in a backup with the saved ones:
 // new      not saved here
 // same     already saved
 // link     already saved, but without a signed link that matches it
 // changed  saved under the same ID with other details or another signed link
-// copy     the same details are saved under another ID
+// copy     the same person (name and mobile) is saved under another ID
 export function planRestore(saved, contacts) {
   return contacts.map(contact => {
     const existing = saved.find(({ uid }) => uid === contact.uid);
+    const match = existing ? undefined : findSamePerson(saved, contact);
     let status = 'new';
     if (!existing) {
-      if (saved.some(profile => sameDetails(profile, contact))) status = 'copy';
-    } else if (!sameDetails(existing, contact)) status = 'changed';
+      if (match) status = 'copy';
+    } else if (changedDetails(existing, contact).length) status = 'changed';
     else if (!contact.signedLink || contact.signedLink === existing.signedLink) status = 'same';
     else status = existing.signedLink && !existing.needsSignedCard ? 'changed' : 'link';
-    return { contact, existing, status };
+    return { contact, existing, match, status };
   });
 }
 
+// updates says which saved contact a copy replaces: a Map from the ID in the
+// backup to the saved ID. A copy without a signed link takes the saved ID, so
+// that its card keeps the same key. A signed link belongs to its own ID.
+//
 // Replaces saved contacts in place and adds the rest at the end, in file order.
 // When the backup has no link for a contact, the link saved here is kept only if
 // it matches the restored details.
-export async function applyRestore(saved, contacts) {
-  const chosen = new Map(contacts.map(contact => [contact.uid, contact]));
+export async function applyRestore(saved, contacts, updates = new Map()) {
+  const chosen = new Map(contacts.map(contact => [updates.get(contact.uid) ?? contact.uid, contact]));
   const list = await Promise.all(saved.map(profile => {
-    const contact = chosen.get(profile.uid);
+    let contact = chosen.get(profile.uid);
     if (!contact) return profile;
     chosen.delete(profile.uid);
+    if (!contact.signedLink && contact.uid !== profile.uid) contact = { ...contact, uid: profile.uid };
     return profile.signedLink && !contact.signedLink ? withCheckedLink({ ...contact, signedLink: profile.signedLink }) : contact;
   }));
   return [...list, ...chosen.values()];

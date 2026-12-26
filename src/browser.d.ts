@@ -5,7 +5,10 @@ import type { SavedProfile } from './contacts-table';
 declare global {
   interface Window {
     libphonenumber: typeof phone;
-    MeetQRContact: { normalizeLinkedIn: (value: unknown) => string };
+    MeetQRContact: {
+      normalizeLinkedIn: (value: unknown) => string;
+      findDuplicates: (profiles: SavedProfile[]) => Set<string>;
+    };
     MeetQRProfiles: {
       render: (container: HTMLElement, profiles: SavedProfile[], actions: {
         onLoad: (profile: SavedProfile) => void;
