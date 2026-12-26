@@ -77,6 +77,14 @@ export function setButtonDisabled(button: HTMLButtonElement, disabled: boolean) 
   render(record);
 }
 
+export function setButtonLabel(button: HTMLButtonElement, label: string) {
+  const record = byElement.get(button);
+  if (!record) { button.textContent = label; return; }
+  if (record.label === label) return;
+  record.label = label;
+  render(record);
+}
+
 export function createActionButton(label: string, style: Style, onClick: () => void) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -94,6 +102,6 @@ export function disposeButtonsWithin(container: HTMLElement) {
 }
 
 export function installButtons() {
-  window.MeetQRButtons = { setDisabled: setButtonDisabled, create: createActionButton, disposeWithin: disposeButtonsWithin };
+  window.MeetQRButtons = { setDisabled: setButtonDisabled, setLabel: setButtonLabel, create: createActionButton, disposeWithin: disposeButtonsWithin };
   mountButtons(document.body);
 }

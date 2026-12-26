@@ -19,8 +19,12 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
       events: {}, href: '', download: '', checked: false,
       focus() {}, scrollIntoView() {},
       set innerHTML(value) { this.children = []; },
-      classList: { add: c => classes.add(c), remove: c => classes.delete(c) },
+      classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
       appendChild(child) { this.children.push(child); },
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+      showModal() { this.open = true; },
+      close() { this.open = false; },
       removeChild(child) { this.children = this.children.filter(c => c !== child); },
       addEventListener(event, fn) { (this.events[event] ??= []).push(fn); },
       click() {
@@ -28,7 +32,8 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
         return this.dispatch('click');
       },
       dispatch(event) {
-        return Promise.all((this.events[event] || []).map(fn => fn({ preventDefault() {} })));
+        const handlers = [...(this.events[event] || []), this[`on${event}`]].filter(Boolean);
+        return Promise.all(handlers.map(fn => fn({ preventDefault() {} })));
       },
       reset() {
         for (const el of elements.values()) el.value = '';
@@ -79,7 +84,11 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
   const entries = filename === 'index.html' ? ['contact.js', 'qr.js', 'app.js'] : ['contact.js', 'recipient.js'];
   for (const entry of runScripts ? entries : []) {
     const source = fs.readFileSync(path.join(root, entry), 'utf8').replace(/^export \{\};?\s*$/gm, '');
-    vm.runInContext(source, context, { timeout: 3000 });
+    vm.runInContext(source, context, {
+      timeout: 3000, filename: path.join(root, entry),
+      // Lets app.js load signing.js and the other modules on demand.
+      importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER,
+    });
   }
   return { context, elements, downloads, storage };
 }

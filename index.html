@@ -200,7 +200,8 @@
             </details>
           </fieldset>
 
-          <p id="signing-note" class="panel-desc" hidden>Generate to sign. Save the profile to reuse its code in this browser. A new ID or clearing site data changes the code. Anyone using this browser profile can sign. Only the HTTPS card carries the signature, not the .vcf download.</p>
+          <p id="signing-note" class="panel-desc" hidden>Generate to sign. Save the profile to keep its link and code in this browser. If you change a detail on the card later, the saved link is removed and the contact needs a new signed card. Links you already shared still open with the old details. A new ID or clearing site data changes the code. Anyone using this browser profile can sign. Only the HTTPS card carries the signature, not the .vcf download.</p>
+          <p id="editing-note" class="field-hint" role="status"></p>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary">Generate Unique QR Code</button>
             <button type="button" id="btn-save-profile" class="btn btn-secondary">Save Profile</button>
@@ -237,6 +238,7 @@
           </div>
           <div class="card-details">
             <p id="badge-code" class="comparison-code" hidden></p>
+            <p id="new-code-note" class="field-hint" hidden></p>
             <h3 id="card-name">Your Name</h3>
             <p id="card-role-row" class="card-role" hidden><span id="card-role"></span></p>
             <ul class="card-meta">
@@ -305,6 +307,18 @@
         <span class="local-note">On this device · up to 100 contacts</span>
       </div>
       <div id="saved-list"></div>
+      <div class="backup">
+        <div>
+          <h3>Backup</h3>
+          <p>Save your contacts as one file, then restore them here or in another browser. Anyone with the file can read the contacts. It includes each signed link that still matches its contact, but not your signing keys.</p>
+        </div>
+        <div class="backup-actions">
+          <button type="button" id="btn-backup" class="btn btn-secondary">Back up contacts</button>
+          <button type="button" id="btn-restore" class="btn btn-secondary">Restore from a file</button>
+          <input type="file" id="backup-file" aria-label="Backup file" hidden />
+        </div>
+        <p id="backup-status" role="status"></p>
+      </div>
     </section>
     <section class="panel how no-print" aria-labelledby="promo-heading">
       <div>
@@ -368,6 +382,27 @@
   <!-- site:footer -->
 
   <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden><span id="toast-text"></span><button type="button" id="toast-undo" hidden>Undo</button></div>
+  <dialog id="restore-dialog" class="panel no-print" aria-labelledby="restore-heading">
+    <h2 id="restore-heading">Restore contacts</h2>
+    <p id="restore-summary"></p>
+    <ul id="restore-list"></ul>
+    <p id="restore-error" class="field-error" role="status"></p>
+    <div class="form-actions">
+      <button type="button" id="btn-restore-confirm" class="btn btn-primary">Restore</button>
+      <button type="button" id="btn-restore-cancel" class="btn btn-ghost">Cancel</button>
+    </div>
+  </dialog>
+  <dialog id="same-person-dialog" class="panel no-print" aria-labelledby="same-person-heading">
+    <h2 id="same-person-heading"></h2>
+    <p id="same-person-saved"></p>
+    <ul id="same-person-changes"></ul>
+    <p id="same-person-link" hidden></p>
+    <div class="form-actions">
+      <button type="button" id="btn-same-person-update" class="btn btn-primary">Update saved contact</button>
+      <button type="button" id="btn-same-person-second" class="btn btn-secondary">Save as a second card</button>
+      <button type="button" id="btn-same-person-cancel" class="btn btn-ghost">Cancel</button>
+    </div>
+  </dialog>
   <dialog id="install-help" class="panel no-print" aria-labelledby="install-heading">
     <h2 id="install-heading">Install MeetQR</h2>
     <p><strong>iPhone or iPad</strong><br />In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</p>

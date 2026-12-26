@@ -53,6 +53,23 @@ Anyone using this browser profile or controlling the site can use its keys.
 Production and local preview apply the same CSP and no-referrer policy.
 Keep analytics, remote scripts and contact logging off both routes.
 
+## Backup and restore
+
+`backup.js` makes and reads the backup file; `app.js` shows the preview. The file is JSON: `{ app, kind, version, created, contacts, checksum }`. The checksum is the SHA-256 of `JSON.stringify(contacts)`. It detects damage and hand edits, but does not prove who made the file.
+
+- Each contact is a saved profile, unchanged. `signedLink` holds the original signed card link, byte for byte. Signing keys are never in the file.
+- `signed-link.js` is the one check behind Save, Backup and Restore. It verifies the signature, then compares only the fields the link covers (`SIGNED_FIELDS` in `signing.js`, which `sign` and `verify` also read). If they differ, the contact is kept without the link and marked `needsSignedCard`. Nothing is signed again automatically.
+- Opening the page runs the same check on saved contacts. It marks a contact whose link doesn't match and hides the link, but deletes nothing. Save and Backup drop it.
+- **Dropping a link does not revoke copies already shared.** They still open and verify, with the details they were signed with.
+- A signed link is stored when a signed card is generated for a saved contact, or when a contact is saved while its signed card is showing. Links made before this feature were not stored.
+- One malformed contact, a wrong checksum or an unknown version rejects the whole file, and nothing is written. A restore is one write, after the user confirms the preview.
+- Contacts are matched by ID. The preview unticks contacts that are saved with different details, or saved under another ID.
+- While the form matches a stored link, Signed web card shows that link instead of signing again. In a browser without the original key, changed details are signed with a new key, and the page says that the comparison code is different.
+- After changing the file's contents, raise `VERSION` in `backup.js` and keep reading older versions. Version 2 added `needsSignedCard`.
+- Save adds a contact, then clears the form's ID so the next person is a new contact. The card, its code and the downloads stay on screen. Update appears only after Load.
+- A saved name and mobile number are one person (`samePerson` in `contact.js`), ignoring case, spaces and how the number was typed. Saving that person again asks whether to update the saved contact or save a second card. If every detail matches, the saved ID and card are used again. Restore offers the same choice.
+- The list marks rows that share a name and number as possible duplicates. The mark is worked out when the list is drawn, not stored, and nothing is deleted.
+
 ## Deploy to HTTPS on Vercel
 
 MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs `npm ci` and `npm run build`, then serves the static `dist/` output. Contact data is still processed entirely in the browser; there is no application server.
@@ -113,8 +130,8 @@ The table and theme come from [coros-hq/shadcn-table-library](https://github.com
 pnpm dlx shadcn@latest add https://www.shad-table.dev/r/data-table.json https://www.shad-table.dev/r/shadtable-theme.json
 ```
 
-The installed block in `src/components/tables/data-table/` is adapted to real contact fields, accessible sorting, five/ten-row pagination and empty/no-results states. `src/contacts-table.tsx` connects it to local profiles; no example contacts are shipped. `src/buttons.tsx` connects standard shadcn controls to the existing form and preserves native form submission, link attributes and disabled states. MIT attribution for ShadTable is in `vendor/shadtable-LICENSE`.
+The installed block in `src/components/tables/data-table/` is adapted to real contact fields, accessible sorting, one scrolling list and empty/no-results states. `src/contacts-table.tsx` connects it to local profiles; no example contacts are shipped. `src/buttons.tsx` connects standard shadcn controls to the existing form and preserves native form submission, link attributes and disabled states. MIT attribution for ShadTable is in `vendor/shadtable-LICENSE`.
 
 The regression suite covers the original six formats, signed payload verification, country selection, saved-profile compatibility, unsafe LinkedIn links and vCard export. Browser UAT and phone-camera/contact-import checks are separate. Phone metadata validates number format and possible length, not ownership or whether a WhatsApp account exists.
 
-Saved contacts are limited to 100 profiles on the current device, and a deleted profile can be restored with Undo for 10 seconds. Search, sort and pagination change only the table view; Load restores a contact to the QR form and Delete removes that profile from local storage. The table is horizontally scrollable on narrow screens.
+Saved contacts are limited to 100 profiles on the current device, and a deleted profile can be restored with Undo for 10 seconds. Search and sort change only the table view; Load restores a contact to the QR form and Delete removes that profile from local storage. Narrow screens show the name, number and actions only.

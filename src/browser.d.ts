@@ -1,11 +1,14 @@
 import type * as phone from 'libphonenumber-js/min';
-import type { createActionButton, setButtonDisabled, disposeButtonsWithin } from './buttons';
+import type { createActionButton, setButtonDisabled, setButtonLabel, disposeButtonsWithin } from './buttons';
 import type { SavedProfile } from './contacts-table';
 
 declare global {
   interface Window {
     libphonenumber: typeof phone;
-    MeetQRContact: { normalizeLinkedIn: (value: unknown) => string };
+    MeetQRContact: {
+      normalizeLinkedIn: (value: unknown) => string;
+      findDuplicates: (profiles: SavedProfile[]) => Set<string>;
+    };
     MeetQRProfiles: {
       render: (container: HTMLElement, profiles: SavedProfile[], actions: {
         onLoad: (profile: SavedProfile) => void;
@@ -14,6 +17,7 @@ declare global {
     };
     MeetQRButtons: {
       setDisabled: typeof setButtonDisabled;
+      setLabel: typeof setButtonLabel;
       create: typeof createActionButton;
       disposeWithin: typeof disposeButtonsWithin;
     };

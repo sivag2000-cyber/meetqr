@@ -311,6 +311,49 @@ body {
 .saved-panel input { min-height: 44px; }
 .saved-panel [data-slot="table-container"] { max-width: 100%; }
 .saved-panel table { min-width: 760px; }
+.saved-panel [data-slot="table-container"] { max-height: min(70vh, 40rem); overflow: auto; }
+.saved-panel thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: inset 0 -1px var(--border); }
+/* Name, number and actions fit a phone without scrolling sideways. */
+@media (max-width: 640px) {
+  .saved-panel table { min-width: 0; }
+  .saved-panel tr:not(:has([colspan])) > :is(:nth-child(2), :nth-child(3), :nth-child(4)) { display: none; }
+  .saved-panel td { white-space: normal; overflow-wrap: anywhere; }
+}
+
+.backup { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 32px; align-items: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.backup h3 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.backup p { margin: 4px 0 0; max-width: 62ch; font-size: 0.9rem; color: var(--text-muted); }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#backup-status { grid-column: 1 / -1; margin: 0; color: var(--text); font-weight: 600; }
+#backup-status:empty, #editing-note:empty { display: none; }
+@media (max-width: 760px) { .backup { grid-template-columns: minmax(0, 1fr); } }
+
+#same-person-dialog { margin: auto; width: min(30rem, calc(100% - 2rem)); color: var(--text); }
+#same-person-dialog::backdrop { background: color-mix(in srgb, var(--text) 40%, transparent); }
+#same-person-dialog p { margin: 0 0 12px; }
+#same-person-changes:empty { display: none; }
+#same-person-changes { margin: 0 0 16px; padding: 0; border-block: 1px solid var(--border); }
+#same-person-changes li { padding: 8px 0; overflow-wrap: anywhere; }
+#same-person-changes li + li { border-top: 1px solid var(--border); }
+#same-person-changes strong, #same-person-changes span { display: block; }
+#same-person-changes strong { font-weight: 600; }
+#same-person-changes span { font-size: 0.9rem; }
+
+#restore-dialog { margin: auto; width: min(34rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); color: var(--text); }
+#restore-dialog[open] { display: flex; flex-direction: column; }
+#restore-dialog::backdrop { background: color-mix(in srgb, var(--text) 40%, transparent); }
+#restore-dialog p { margin: 0; }
+#restore-list { flex: 1 1 auto; min-height: 6rem; overflow-y: auto; margin: 14px 0; padding: 0; border-block: 1px solid var(--border); }
+#restore-list li + li { border-top: 1px solid var(--border); }
+#restore-list label { display: flex; gap: 12px; padding: 10px 2px; cursor: pointer; }
+#restore-list label:has(:disabled) { color: var(--text-muted); cursor: default; }
+#restore-list input { width: 1.1rem; height: 1.1rem; margin-top: 0.2rem; flex-shrink: 0; accent-color: var(--primary); }
+#restore-list span span, #restore-list em, #restore-list strong, #restore-list .restore-copy > span { display: block; overflow-wrap: anywhere; }
+#restore-list strong { font-weight: 600; }
+#restore-list span span { font-size: 0.85rem; color: var(--text-muted); }
+#restore-list select { display: block; min-height: 44px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+#restore-list .restore-copy { padding: 10px 2px 10px calc(1.1rem + 14px); }
+#restore-list em { font-size: 0.85rem; font-style: normal; font-weight: 600; }
 
 .guide-link a, .help-page a { text-decoration: underline; text-underline-offset: 0.18em; }
 .field-hint.guide-link a { display: inline-block; padding-block: 0.25rem; }
@@ -568,6 +611,12 @@ body {
   z-index: 100;
 }
 
+/* On a phone the QR and its buttons fill the lower part of the screen. */
+@media (max-width: 860px) {
+  .toast { top: 12px; bottom: auto; left: 20px; width: fit-content; margin-inline: auto; }
+  #preview-panel { scroll-margin-top: 64px; }
+}
+
 .toast button {
   pointer-events: auto;
   margin-left: 14px;
@@ -687,7 +736,7 @@ body {
 .action:disabled { opacity: 0.5; cursor: not-allowed; }
 .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 #problems { margin: 8px 0 0; color: var(--danger); font-weight: 600; }
-#problems.is-sample { color: inherit; }
+#problems.is-note { color: inherit; font-weight: 400; }
 #save-status { margin: 12px 0 0; font-weight: 600; }
 #save-status:empty { display: none; }
 .card-maker .panel > h3 { margin: 24px 0 0; padding-top: 20px; border-top: 1px solid var(--border); font-size: 1.05rem; font-weight: 600; }
