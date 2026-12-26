@@ -5,7 +5,7 @@ const test = require('node:test');
 const { openPage, root } = require('./page-harness.cjs');
 
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const pages = { 'index.html': '/', 'visiting-card.html': '/visiting-card.html', 'id-card.html': '/id-card.html', 'guide.html': '/guide.html', 'contact-qr-types.html': '/contact-qr-types.html', 'privacy.html': '/privacy.html' };
+const pages = { 'index.html': '/', 'visiting-card.html': '/visiting-card.html', 'id-card.html': '/id-card.html', 'team-cards.html': '/team-cards.html', 'pricing.html': '/pricing.html', 'guide.html': '/guide.html', 'contact-qr-types.html': '/contact-qr-types.html', 'privacy.html': '/privacy.html' };
 
 test('every public page can be found, and shared contacts stay out of search', () => {
   const sitemap = read('site/sitemap.xml');

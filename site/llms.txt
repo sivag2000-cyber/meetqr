@@ -7,6 +7,8 @@
 - Codes are static. To change the details, make a new code.
 - Downloads: PNG, SVG and .vcf. A badge can be printed from the page.
 - Visiting cards (89 × 51 mm) and photo ID cards for staff, students, members and events (54 × 86 mm) can be saved as print-ready PDFs for a local print shop. Not for government IDs.
+- Team cards: a pasted spreadsheet list makes one card for each person, 10 people in each free file.
+- Everything available today is free, with no ads. A paid Team pack for longer lists is planned but not on sale.
 - Contact details are not sent to a MeetQR server. Saved profiles stay in the user's browser, up to 100.
 - Codes are encoded, not encrypted. Anyone with a code can read the details in it.
 
@@ -15,6 +17,8 @@
 - [Contact QR maker](%SITE_URL%/): create, download and print a contact QR code
 - [Visiting card maker](%SITE_URL%/visiting-card.html): design a two-sided visiting card with a contact QR code and save a print PDF
 - [ID card maker](%SITE_URL%/id-card.html): design a photo ID card with an office contact QR code and save a print PDF
+- [Team card maker](%SITE_URL%/team-cards.html): make ID cards or visiting cards for a list of people and save one print PDF
+- [Pricing](%SITE_URL%/pricing.html): what is free and what the planned Team pack adds
 - [How to share a contact by QR code](%SITE_URL%/guide.html): steps, offline use, checking a signed card, reporting misuse
 - [vCard, MECARD or web card](%SITE_URL%/contact-qr-types.html): how the contact QR types differ, with print sizes measured with MeetQR
 - [Privacy](%SITE_URL%/privacy.html): what stays on the device and what others can see

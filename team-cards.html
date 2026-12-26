@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bulk ID Card and Visiting Card Maker from Excel | MeetQR</title>
+  <meta name="description" content="Paste a list from Excel or Google Sheets and get an ID card or visiting card for each person, with a QR code. Save one print-ready PDF. No sign-up." />
+  <link rel="canonical" href="%SITE_URL%/team-cards.html" />
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Bulk ID Card and Visiting Card Maker" />
+  <meta property="og:description" content="Turn a list of people into print-ready cards with QR codes." />
+  <meta property="og:url" content="%SITE_URL%/team-cards.html" />
+  <meta property="og:image" content="%SITE_URL%/meetqr-share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MeetQR, a free contact QR code generator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "MeetQR team card maker",
+        "url": "%SITE_URL%/team-cards.html",
+        "description": "Makes an ID card or visiting card with a QR code for each person in a pasted list and saves them as one print-ready PDF.",
+        "image": "%SITE_URL%/meetqr-share.png",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "isPartOf": { "@id": "%SITE_URL%/#website" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "MeetQR", "item": "%SITE_URL%/" },
+          { "@type": "ListItem", "position": 2, "name": "Team card maker", "item": "%SITE_URL%/team-cards.html" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="/src/app/globals.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- site:header -->
+  <main>
+    <div class="band"><div class="band-in band-card">
+      <h1>Make cards for your whole team</h1>
+      <p>Paste a list from your spreadsheet. Each person gets their own card and QR code, in one PDF for the print shop.</p>
+      <noscript><p>Turn on JavaScript to make cards. They are drawn in your browser.</p></noscript>
+      <div class="faces" id="faces">
+        <figure><div id="front"></div><figcaption>Front</figcaption></figure>
+        <figure><div id="back"></div><figcaption>Back</figcaption></figure>
+      </div>
+      <div class="faces-note">
+        <div class="stepper"><button type="button" id="previous" aria-label="Previous person">←</button><button type="button" id="next" aria-label="Next person">→</button><p id="who" aria-live="polite"></p></div>
+        <label><input type="checkbox" id="guides" /> Show cutting lines</label>
+      </div>
+    </div></div>
+    <form class="app-shell card-maker" id="team-form" novalidate>
+      <div class="card-look">
+        <fieldset><legend>Make</legend><div class="choices" id="kind"></div></fieldset>
+        <fieldset><legend>Layout</legend><div class="choices" id="style"></div></fieldset>
+        <fieldset><legend>Colour</legend><div class="choices" id="color"></div></fieldset>
+      </div>
+      <section class="panel" aria-labelledby="list-heading">
+        <div class="card-heading"><h2 id="list-heading">Your list</h2><button type="button" class="text-button" id="sample">Load Sample</button><button type="button" class="text-button" id="clear">Clear</button></div>
+        <div class="field">
+          <label for="list">Paste the cells from Excel or Google Sheets</label>
+          <textarea id="list" rows="7" spellcheck="false" autocomplete="off" wrap="off" aria-describedby="list-hint"></textarea>
+          <span class="field-hint" id="list-hint">One person on each row. Columns: <strong id="columns"></strong>.</span>
+        </div>
+        <p id="list-status" role="status"></p>
+        <ul id="list-notes" role="status"></ul>
+        <div class="card-form">
+          <div class="field"><label for="list-file">Or open a CSV file</label><input type="file" id="list-file" accept=".csv,.tsv,.txt,text/csv" /></div>
+          <div class="field"><button type="button" class="text-button" id="template">Download a sample CSV</button></div>
+          <div class="field wide" id="photos-field"><label for="photos">Photos</label><input type="file" id="photos" accept="image/*" multiple aria-describedby="photos-hint" /><button type="button" class="text-button" id="photos-remove" hidden>Remove all photos</button><span class="field-hint" id="photos-hint">Select them all at once. Name each file by card number, such as ES-0042.jpg, or put the file name in the Photo column. They stay on this device.</span></div>
+        </div>
+        <h3>Same on every card</h3>
+        <div class="card-form" id="shared-id">
+          <div class="field"><label for="iKind">Cards for</label><select id="iKind"><option value="staff">Staff</option><option value="student">Student</option><option value="member">Member</option><option value="event">Event pass</option></select></div>
+          <div class="field"><label for="iOrg">Organisation <span class="req">*</span></label><input type="text" id="iOrg" maxlength="80" placeholder="e.g. Example Studio" autocomplete="off" required /></div>
+          <div class="field"><label for="iPhone">Office phone <span class="req">*</span></label><input type="tel" id="iPhone" maxlength="80" placeholder="e.g. 98765 43210" autocomplete="off" required /></div>
+          <div class="field"><label for="iValid">Valid until</label><input type="text" id="iValid" maxlength="30" placeholder="e.g. 31 Mar 2028" autocomplete="off" /></div>
+          <div class="field"><label for="iAddr">Return address</label><input type="text" id="iAddr" maxlength="80" placeholder="e.g. 12 Sample Road, Pune 411000" autocomplete="off" /></div>
+        </div>
+        <div class="card-form" id="shared-visit" hidden>
+          <div class="field"><label for="vOrg">Business name <span class="req">*</span></label><input type="text" id="vOrg" maxlength="80" placeholder="e.g. Example Studio" autocomplete="off" required /></div>
+          <div class="field"><label for="vLine">One line about the business</label><input type="text" id="vLine" maxlength="80" placeholder="e.g. Homes and small shops" autocomplete="off" /></div>
+          <div class="field"><label for="vWeb">Website</label><input type="text" id="vWeb" maxlength="80" placeholder="e.g. www.example.com" autocomplete="off" /></div>
+          <div class="field"><label for="vAddr">Address</label><input type="text" id="vAddr" maxlength="80" placeholder="e.g. 12 Sample Road, Pune 411000" autocomplete="off" /></div>
+          <label class="check-field wide"><input type="checkbox" id="vWa" checked /> These numbers are on WhatsApp. Add a chat link to each QR code.</label>
+          <div class="field wide"><label for="logo">Logo</label><input type="file" id="logo" accept="image/*" aria-describedby="logo-hint" /><button type="button" class="text-button" id="logo-remove" hidden>Remove it</button><span class="field-hint" id="logo-hint">Optional. JPG or PNG. It stays on this device.</span></div>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="print-heading">
+        <h2 id="print-heading">Get them printed</h2>
+        <ul id="problems" role="status"></ul>
+        <div class="field" id="part-field" hidden><label for="part">Save the cards for</label><select id="part" aria-describedby="part-hint"></select><span class="field-hint" id="part-hint">A free file holds 10 people. Save one file for each group. <a href="/pricing.html">See pricing</a>.</span></div>
+        <div class="field" id="qty-field" hidden><label for="qty">Copies for each person</label><select id="qty"><option>50</option><option selected>100</option><option>200</option><option>500</option></select></div>
+        <button type="button" class="action action-primary" id="save-shop" disabled>Save the print shop PDF</button>
+        <p class="field-hint" id="shop-note"></p>
+        <button type="button" class="action" id="save-sheet" disabled>Save the A4 sheet PDF</button>
+        <p class="field-hint" id="sheet-note"></p>
+        <p id="save-status" role="status"></p>
+        <h3>What to tell the shop</h3>
+        <p id="message"></p>
+        <div class="card-actions">
+          <button type="button" class="action" id="copy-message">Copy this message</button>
+          <a class="action" id="whatsapp-message" target="_blank" rel="noopener noreferrer" href="https://wa.me/">Open it in WhatsApp</a>
+        </div>
+        <p class="field-hint">Choose the shop’s chat in WhatsApp, then attach the PDF yourself. You agree the price and pay the shop directly.</p>
+      </section>
+      <section class="panel questions" aria-labelledby="help-heading">
+        <h2 id="help-heading">Making cards from a list</h2>
+        <div class="questions-grid">
+          <div>
+            <h3>How do I set up the list?</h3>
+            <p>Put one person on each row, with headings in the first row. Extra columns are ignored. Copy the cells and paste them in the box, or save the sheet as CSV and open it here.</p>
+          </div>
+          <div>
+            <h3>How are photos matched?</h3>
+            <p>By file name. A photo called ES-0042.jpg goes to card number ES-0042. You can also write the file name in the Photo column. Step through the cards to check each face before you print.</p>
+          </div>
+          <div>
+            <h3>How many cards can I make?</h3>
+            <p>One free file holds 10 people. A longer list, up to 500 people, is split into groups of 10, and you save one file for each. <a href="/pricing.html">See what is free</a>.</p>
+          </div>
+          <div>
+            <h3>Is my list uploaded?</h3>
+            <p>No. The list, photos and logo are read in your browser, and MeetQR does not save them. The PDF holds everything printed on the cards, so share it only with the shop.</p>
+          </div>
+          <div>
+            <h3>What does each QR code hold?</h3>
+            <p>An ID card’s code holds the name, role, card number and office phone. A visiting card’s code holds that person’s own contact details.</p>
+          </div>
+          <div>
+            <h3>What should I get permission for?</h3>
+            <p>Tell people you are using their details and photo, and make cards only for your own organisation or event. These are not government IDs. <a href="/guide.html#safe-use">Read about responsible use</a>.</p>
+          </div>
+        </div>
+      </section>
+    </form>
+  </main>
+  <!-- site:footer -->
+  <script type="module" src="/team.js"></script>
+</body>
+</html>

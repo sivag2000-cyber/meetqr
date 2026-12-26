@@ -1,22 +1,8 @@
 // The visiting card and ID card pages. Everything runs in the browser: the
 // logo and photo are never uploaded, and details are not stored.
-import * as phone from 'libphonenumber-js/min';
-import opentype from 'opentype.js';
-import './contact.js';
-import './qr.js';
-import './cards.js';
-// Inlined because the site's security policy allows no network requests.
-import regular from './fonts/figtree-400.ttf?inline';
-import semibold from './fonts/figtree-600.ttf?inline';
-import bold from './fonts/figtree-800.ttf?inline';
+import { Cards, Contact, fonts, formatPhone, internationalPhone, readLogo, readPhoto, savePdf } from './card-tools.js';
 
-window.libphonenumber = phone;
-const Cards = window.MeetQRCards;
-const Contact = window.MeetQRContact;
 const $ = id => document.getElementById(id);
-const parseFont = url => opentype.parse(Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0)).buffer);
-const fonts = { 400: parseFont(regular), 600: parseFont(semibold), 800: parseFont(bold) };
-
 const visit = document.body.dataset.card === 'visit';
 const SAMPLE = visit ? {
   vName: 'Aarav Sharma', vRole: 'Product Designer', vOrg: 'Example Studio', vLine: 'Homes and small shops',
@@ -51,17 +37,13 @@ function choices(box, name, items) {
   }));
 }
 
-function internationalPhone(value) {
-  return Contact.normalizePhone(value) || Contact.normalizePhone(value, 'IN');
-}
-
 function readForm() {
   const values = Object.fromEntries(FIELDS.map(id => [id, $(id).value.trim()]));
   const untouched = !Object.values(values).some(Boolean) && !look.logo && !look.photo;
   const shown = untouched ? { ...SAMPLE } : values;
   const key = visit ? 'vPhone' : 'iPhone';
   const tel = internationalPhone(shown[key]);
-  if (tel) shown[key] = phone.parsePhoneNumberFromString(tel)?.formatInternational() || tel;
+  if (tel) shown[key] = formatPhone(tel);
   return {
     ...shown, ...look, untouched, kind: visit ? 'visit' : 'id', [visit ? 'vTel' : 'iTel']: tel,
     [visit ? 'vStyle' : 'iStyle']: look.style, vWa: visit && $('vWa').checked, iKind: visit ? 'staff' : $('iKind').value,
@@ -134,15 +116,7 @@ async function save(mode) {
   draw();
   status('Making the PDF…');
   try {
-    const PDFLib = await import('pdf-lib');
-    const bytes = await Cards.pdf(card, mode, visit ? 'Visiting card' : 'ID card', PDFLib);
-    const slug = $(visit ? 'vName' : 'iName').value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'card';
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${slug}-${visit ? 'visiting-card' : 'id-card'}${mode === 'sheet' ? '-a4-sheet' : ''}.pdf`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    await savePdf(card, mode, visit ? 'Visiting card' : 'ID card', $(visit ? 'vName' : 'iName').value);
     status('PDF saved. Scan the QR code on the first printed card before you print the rest.');
   } catch {
     status('The PDF could not be made. Reload the page and try again.');
@@ -150,37 +124,6 @@ async function save(mode) {
     saving = false;
     draw();
   }
-}
-
-async function redraw(file, width, height, paint) {
-  const picture = await createImageBitmap(file);
-  const canvas = document.createElement('canvas');
-  const size = paint ? [width, height] : (() => {
-    const scale = Math.min(1, width / Math.max(picture.width, picture.height));
-    return [picture.width, picture.height].map(side => Math.max(1, Math.round(side * scale)));
-  })();
-  [canvas.width, canvas.height] = size;
-  const context = canvas.getContext('2d');
-  if (paint) paint(context, picture);
-  else context.drawImage(picture, 0, 0, ...size);
-  return canvas;
-}
-
-async function readLogo(file) {
-  const canvas = await redraw(file, 1000);
-  return { src: canvas.toDataURL('image/png'), w: canvas.width, h: canvas.height };
-}
-
-// 690 × 840 pixels is 760 dpi at 23 × 28 mm. Faces sit high, so crop more from below.
-async function readPhoto(file) {
-  const canvas = await redraw(file, 690, 840, (context, picture) => {
-    const scale = Math.max(690 / picture.width, 840 / picture.height);
-    const [w, h] = [picture.width * scale, picture.height * scale];
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, 690, 840);
-    context.drawImage(picture, (690 - w) / 2, (840 - h) * 0.3, w, h);
-  });
-  return canvas.toDataURL('image/jpeg', 0.92);
 }
 
 const pictureKey = visit ? 'logo' : 'photo';
@@ -237,7 +180,7 @@ if (visit) {
     sessionStorage.removeItem('meetqr_card_details');
     if (sent) {
       details = { vName: sent.name, vRole: sent.title, vOrg: sent.company, vPhone: sent.mobile, vEmail: sent.email, vWeb: sent.website };
-      details.vPhone = phone.parsePhoneNumberFromString(sent.mobile)?.formatInternational() || sent.mobile;
+      details.vPhone = formatPhone(sent.mobile);
       details.vWeb = (sent.website || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
       $('vWa').checked = sent.whatsappLink !== false;
     }

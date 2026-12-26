@@ -83,6 +83,14 @@ The PNG export is at least 1,200 pixels wide. The suggested minimum print width 
 - The fonts are inlined in the script because the security policy blocks network requests.
 - After changing a layout, run `node site/make-card-images.mjs` to redraw the two cards on the home page.
 
+### Team cards and pricing
+
+`team-cards.html` makes one card for each person in a pasted or CSV list. `team-list.js` reads the list and matches photos by file name, `team.js` runs the page, and `card-tools.js` holds what it shares with `print.js`.
+
+- `FREE_PEOPLE` in `team-list.js` is the number of people in one free file. The pricing, team and `llms.txt` pages state it, and a test checks them.
+- The limit runs in the browser, so it is a prompt and not a lock. Selling larger files needs a server that checks the payment.
+- `pricing.html` describes the Team pack as not on sale. Update its prices, structured data and `llms.txt` together when that changes.
+
 The header and footer of every page are in `site/header.html` and `site/footer.html`.
 
 ## Search and AI discovery

@@ -232,9 +232,10 @@
   }
 
   const MM = 72 / 25.4;
-  // L is the pdf-lib module, passed in so the page loads it only when saving.
-  async function pdf(card, mode, title, L) {
-    const doc = await L.PDFDocument.create(), { w, h } = card;
+  // One card fills the A4 sheet with copies. A list prints each card once, all in the
+  // same size. L is the pdf-lib module, passed in so the page loads it only when saving.
+  async function pdf(cards, mode, title, L) {
+    const list = [cards].flat(), doc = await L.PDFDocument.create(), { w, h } = list[0];
     doc.setTitle(title); doc.setCreator('MeetQR'); doc.setProducer('MeetQR');
     const cache = new Map();
     const image = async (src) => {
@@ -254,19 +255,23 @@
       page.pushOperators(L.popGraphicsState());
     }
     if (mode === 'shop') {
-      for (const side of ['front', 'back']) {
+      for (const card of list) for (const side of ['front', 'back']) {
         const W = (w + 2 * BLEED) * MM, H = (h + 2 * BLEED) * MM, page = doc.addPage([W, H]);
         page.setBleedBox(0, 0, W, H);
         page.setTrimBox(BLEED * MM, BLEED * MM, w * MM, h * MM);
         await card_(page, card[side], BLEED, BLEED);
       }
     } else {
-      const s = sheet(card), PW = 210, PH = 297;
-      for (const side of ['front', 'back']) {
+      const s = sheet(list[0]), PW = 210, PH = 297;
+      const all = Array.isArray(cards) ? list : Array(s.n).fill(cards);
+      for (let from = 0; from < all.length; from += s.n) for (const side of ['front', 'back']) {
         const page = doc.addPage([PW * MM, PH * MM]);
         const mark = (x1, y1, x2, y2) => page.drawLine({ start: { x: x1 * MM, y: (PH - y1) * MM }, end: { x: x2 * MM, y: (PH - y2) * MM }, thickness: 0.35, color: L.cmyk(0, 0, 0, 1) });
-        // The grid is centred, so backs line up when the sheet flips on its long edge.
-        for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) await card_(page, card[side], s.x + c * (w + s.gap), s.y + r * (h + s.gap));
+        // The sheet flips on its long edge, so each back sits in the mirrored column of its front.
+        for (const [i, card] of all.slice(from, from + s.n).entries()) {
+          const c = i % s.cols, col = side === 'back' ? s.cols - 1 - c : c;
+          await card_(page, card[side], s.x + col * (w + s.gap), s.y + Math.floor(i / s.cols) * (h + s.gap));
+        }
         const x2 = PW - s.x, y2 = PH - s.y, a = BLEED + 1, z = a + 4;
         for (let c = 0; c < s.cols; c++) for (const x of [s.x + c * (w + s.gap), s.x + c * (w + s.gap) + w]) { mark(x, s.y - z, x, s.y - a); mark(x, y2 + a, x, y2 + z); }
         for (let r = 0; r < s.rows; r++) for (const y of [s.y + r * (h + s.gap), s.y + r * (h + s.gap) + h]) { mark(s.x - z, y, s.x - a, y); mark(x2 + a, y, x2 + z, y); }
