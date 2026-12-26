@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ID Card Maker with QR Code for Staff, Students and Events | MeetQR</title>
+  <meta name="description" content="Make a staff, student, member or event ID card with a photo and QR code. Save a print-ready PDF for a PVC card printer near you. Free, no sign-up." />
+  <link rel="canonical" href="%SITE_URL%/id-card.html" />
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ID Card Maker with QR Code for Staff, Students and Events" />
+  <meta property="og:description" content="Design a photo ID card with a QR code and save a print-ready PDF." />
+  <meta property="og:url" content="%SITE_URL%/id-card.html" />
+  <meta property="og:image" content="%SITE_URL%/meetqr-share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MeetQR, a free contact QR code generator" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "MeetQR ID card maker",
+        "url": "%SITE_URL%/id-card.html",
+        "description": "Makes a 54 x 86 mm photo ID card with an office contact QR code and saves it as a print-ready PDF.",
+        "image": "%SITE_URL%/meetqr-share.png",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "isPartOf": { "@id": "%SITE_URL%/#website" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "MeetQR", "item": "%SITE_URL%/" },
+          { "@type": "ListItem", "position": 2, "name": "ID card maker", "item": "%SITE_URL%/id-card.html" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="/src/app/globals.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-card="id">
+  <!-- site:header -->
+  <main>
+    <div class="band"><div class="band-in band-card">
+      <h1>ID card maker with a QR code</h1>
+      <p>For staff, students, members and event guests. Add a photo and take the PDF to a card printer near you.</p>
+      <noscript><p>Turn on JavaScript to make a card. It is drawn in your browser.</p></noscript>
+      <div class="faces" id="faces">
+        <figure><div id="front"></div><figcaption>Front</figcaption></figure>
+        <figure><div id="back"></div><figcaption>Back</figcaption></figure>
+      </div>
+      <div class="faces-note"><p id="size"></p><label><input type="checkbox" id="guides" /> Show cutting lines</label></div>
+    </div></div>
+    <div class="app-shell card-maker">
+      <div class="card-look">
+        <fieldset><legend>Layout</legend><div class="choices" id="style"></div></fieldset>
+        <fieldset><legend>Colour</legend><div class="choices" id="color"></div></fieldset>
+      </div>
+      <section class="panel" aria-labelledby="details-heading">
+        <div class="card-heading"><h2 id="details-heading">Details on the card</h2><button type="button" class="text-button" id="sample">Load Sample</button><button type="button" class="text-button" id="clear">Clear</button></div>
+        <form id="card-form" class="card-form" novalidate>
+          <div class="field"><label for="iKind">Card for</label><select id="iKind"><option value="staff">Staff</option><option value="student">Student</option><option value="member">Member</option><option value="event">Event pass</option></select></div>
+          <div class="field"><label for="iOrg">Organisation <span class="req">*</span></label><input type="text" id="iOrg" maxlength="80" placeholder="e.g. Example Studio" required autocomplete="organization" /></div>
+          <div class="field"><label for="iName">Name <span class="req">*</span></label><input type="text" id="iName" maxlength="80" placeholder="e.g. Aarav Sharma" required autocomplete="off" /></div>
+          <div class="field"><label for="iRole">Job title, class or role</label><input type="text" id="iRole" maxlength="80" placeholder="e.g. Product Designer" autocomplete="off" /></div>
+          <div class="field"><label for="iNo">Card number <span class="req">*</span></label><input type="text" id="iNo" maxlength="30" placeholder="e.g. ES-0042" required autocomplete="off" /></div>
+          <div class="field"><label for="iValid">Valid until</label><input type="text" id="iValid" maxlength="30" placeholder="e.g. 31 Mar 2028" autocomplete="off" /></div>
+          <div class="field"><label for="iPhone">Office phone <span class="req">*</span></label><input type="tel" id="iPhone" maxlength="80" placeholder="e.g. 98765 43210" required autocomplete="off" aria-describedby="iPhone-hint" /><span class="field-hint" id="iPhone-hint">The QR code holds this number and not the person’s own, in case the card is lost.</span></div>
+          <div class="field"><label for="iAddr">Return address</label><input type="text" id="iAddr" maxlength="80" placeholder="e.g. 12 Sample Road, Pune 411000" autocomplete="off" /></div>
+          <div class="field wide"><label for="iExtra">Extra line on the back</label><input type="text" id="iExtra" maxlength="50" placeholder="e.g. Blood group O+" autocomplete="off" aria-describedby="iExtra-hint" /><span class="field-hint" id="iExtra-hint">Anyone who sees the card can read this.</span></div>
+          <div class="field wide"><label for="photo">Photo</label><input type="file" id="photo" accept="image/*" aria-describedby="photo-hint" /><button type="button" class="text-button" id="photo-remove" hidden>Remove it</button><span class="field-hint" id="photo-hint">JPG or PNG. It stays on this device and is cropped to a 23 × 28 mm portrait.</span></div>
+          <div class="field"><label for="qty">How many to print</label><select id="qty"><option selected>1</option><option>2</option><option>5</option><option>10</option></select></div>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="print-heading">
+        <h2 id="print-heading">Get it printed</h2>
+        <ul id="problems" role="status"></ul>
+        <button type="button" class="action action-primary" id="save-shop" disabled>Save the print shop PDF</button>
+        <p class="field-hint" id="shop-note"></p>
+        <button type="button" class="action" id="save-sheet" disabled>Save the A4 sheet PDF</button>
+        <p class="field-hint" id="sheet-note"></p>
+        <p id="save-status" role="status"></p>
+        <h3>What to tell the shop</h3>
+        <p id="message"></p>
+        <div class="card-actions">
+          <button type="button" class="action" id="copy-message">Copy this message</button>
+          <a class="action" id="whatsapp-message" target="_blank" rel="noopener noreferrer" href="https://wa.me/">Open it in WhatsApp</a>
+        </div>
+        <p class="field-hint">Choose the shop’s chat in WhatsApp, then attach the PDF yourself. You agree the price and pay the shop directly.</p>
+      </section>
+      <section class="panel questions" aria-labelledby="help-heading">
+        <h2 id="help-heading">Printing an ID card</h2>
+        <div class="questions-grid">
+          <div>
+            <h3>What size is the card?</h3>
+            <p>The finished card is 54 × 86 mm, the size of a bank card. The PDF adds 3 mm on each side, which the shop trims off. Choose upright for a lanyard or sideways for a wallet.</p>
+          </div>
+          <div>
+            <h3>What does the QR code hold?</h3>
+            <p>The person’s name, role and card number, with the organisation’s name and phone. It leaves out the photo, address and extra line. Someone who finds a lost card can scan it to call the office.</p>
+          </div>
+          <div>
+            <h3>Does scanning prove the card is real?</h3>
+            <p>No. The code only shows what was typed on this page, and anyone can make one. To check a person, call the organisation on a number you already have.</p>
+          </div>
+          <div>
+            <h3>Can I make a government ID?</h3>
+            <p>No. Use this page only for your own organisation or event. Do not copy an official document or another organisation’s card. <a href="/guide.html#safe-use">Read about responsible use</a>.</p>
+          </div>
+          <div>
+            <h3>Can I make cards for a whole team?</h3>
+            <p>Yes. <a href="/team-cards.html">Make cards for a team</a> from a spreadsheet list, with a photo for each person.</p>
+          </div>
+          <div>
+            <h3>Can I print it on an ordinary printer?</h3>
+            <p>Yes. The A4 sheet has 8 or 9 cards with cutting marks, for a shop with an ordinary colour printer. Print it at 100% size on thick paper, on both sides, flipping on the long edge. Then put the card in a plastic holder.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <!-- site:footer -->
+  <script type="module" src="/print.js"></script>
+</body>
+</html>

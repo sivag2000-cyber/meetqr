@@ -2,6 +2,9 @@
   'use strict';
 
   const STORAGE_KEY = 'meetqr_saved_profiles_v1';
+  const MAX_PROFILES = 100;
+  const QR_MARGIN = 4;
+  const PNG_MIN_SIZE = 1200;
 
   const els = {
     form: document.getElementById('contact-form'),
@@ -9,8 +12,16 @@
     country: document.getElementById('select-country'),
     phoneCode: document.getElementById('phone-code'),
     mobile: document.getElementById('input-mobile'),
+    whatsappLink: document.getElementById('input-whatsapp-link'),
+    whatsappField: document.getElementById('whatsapp-name-field'),
     whatsapp: document.getElementById('input-whatsapp'),
+    email: document.getElementById('input-email'),
+    company: document.getElementById('input-company'),
+    title: document.getElementById('input-title'),
+    website: document.getElementById('input-website'),
     linkedin: document.getElementById('input-linkedin'),
+    typeContact: document.getElementById('type-contact'),
+    typeLink: document.getElementById('type-link'),
     format: document.getElementById('select-format'),
     customUrl: document.getElementById('custom-url'),
     customError: document.getElementById('err-custom-url'),
@@ -21,24 +32,30 @@
     btnSaveProfile: document.getElementById('btn-save-profile'),
     savedSection: document.getElementById('saved-section'),
     savedList: document.getElementById('saved-list'),
+    previewPanel: document.getElementById('preview-panel'),
+    printHint: document.getElementById('print-hint'),
     qrFrame: document.getElementById('qr-frame'),
     qrCanvas: document.getElementById('qr-canvas'),
     statusBadge: document.getElementById('status-badge'),
     cardUidPill: document.getElementById('card-uid-pill'),
     cardFormatPill: document.getElementById('card-format-pill'),
     cardName: document.getElementById('card-name'),
-    cardMobile: document.getElementById('card-mobile'),
-    cardWhatsapp: document.getElementById('card-whatsapp'),
-    cardLinkedin: document.getElementById('card-linkedin'),
     payloadPreview: document.getElementById('payload-preview'),
     btnDlPng: document.getElementById('btn-dl-png'),
     btnDlSvg: document.getElementById('btn-dl-svg'),
     btnDlVcf: document.getElementById('btn-dl-vcf'),
     btnCopy: document.getElementById('btn-copy'),
     btnPrint: document.getElementById('btn-print'),
+    btnVisitingCard: document.getElementById('btn-visiting-card'),
     toast: document.getElementById('toast'),
+    toastText: document.getElementById('toast-text'),
+    toastUndo: document.getElementById('toast-undo'),
     errName: document.getElementById('err-name'),
     errMobile: document.getElementById('err-mobile'),
+    errEmail: document.getElementById('err-email'),
+    errCompany: document.getElementById('err-company'),
+    errTitle: document.getElementById('err-title'),
+    errWebsite: document.getElementById('err-website'),
     errWhatsapp: document.getElementById('err-whatsapp'),
     errLinkedin: document.getElementById('err-linkedin'),
   };
@@ -47,6 +64,7 @@
   let previewRevision = 0;
   let currentVCard = '';
   let toastTimer = null;
+  let undoAction = null;
 
   function updateCountryDisplay() {
     els.phoneCode.textContent = window.MeetQRContact.getCallingCode(els.country.value) || '—';
@@ -69,13 +87,15 @@
     updateCountryDisplay();
   }
 
-  function showToast(msg) {
-    els.toast.textContent = msg;
+  function showToast(msg, undo = null) {
+    els.toastText.textContent = msg;
+    undoAction = undo;
+    els.toastUndo.hidden = !undo;
     els.toast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       els.toast.hidden = true;
-    }, 2400);
+    }, undo ? 10000 : 2400);
   }
 
   function generateUniqueId() {
@@ -95,163 +115,67 @@
     return `MEET-${code.slice(0, 4)}-${code.slice(4)}`;
   }
 
-  function escapeVCard(val) {
-    return String(val)
-      .replace(/\\/g, '\\\\')
-      .replace(/\n/g, '\\n')
-      .replace(/;/g, '\\;')
-      .replace(/,/g, '\\,');
-  }
-
-  function buildVCard(data) {
-    const parts = data.name.trim().split(/\s+/);
-    const firstName = parts[0] || '';
-    const lastName = parts.length > 1 ? parts.slice(1).join(' ') : '';
-    const cleanPhone = data.mobile.replace(/[^\d+]/g, '');
-
-    return [
-      'BEGIN:VCARD',
-      'VERSION:3.0',
-      `FN:${escapeVCard(data.name)}`,
-      `N:${escapeVCard(lastName)};${escapeVCard(firstName)};;;`,
-      `TEL;TYPE=CELL:${cleanPhone || data.mobile.trim()}`,
-      `URL:${data.linkedin}`,
-      `NOTE:${escapeVCard(`WhatsApp: ${data.whatsapp} | ID: ${data.uid}`)}`,
-      'END:VCARD',
-    ].join('\r\n');
-  }
-
-  function escapeMeCard(val) {
-    return String(val).replace(/([\\;,])/g, '\\$1');
-  }
-
-  function buildMeCard(data) {
-    const cleanPhone = data.mobile.replace(/[^\d+]/g, '');
-    return (
-      `MECARD:N:${escapeMeCard(data.name)};` +
-      `TEL:${cleanPhone || data.mobile.trim()};` +
-      `URL:${data.linkedin};` +
-      `NOTE:${escapeMeCard(`WhatsApp ${data.whatsapp} (${data.uid})`)};;`
-    );
-  }
-
-  function encodeBase64Url(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) {
-      bin += String.fromCharCode(bytes[i]);
-    }
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-
   const PRODUCTION_CARD_URL = 'https://meetqr-omega.vercel.app/card.html';
 
-  function buildHttpsCardUrl(data) {
-    const compact = JSON.stringify({
-      id: data.uid,
-      n: data.name,
-      m: data.mobile,
-      w: data.whatsapp,
-      l: data.linkedin,
-    });
-    const encoded = encodeBase64Url(compact);
-    const cardBase =
-      window.location.protocol === 'https:'
-        ? new URL('card.html', window.location.href).href.split('#')[0].split('?')[0]
-        : PRODUCTION_CARD_URL;
-    return `${cardBase}#d=${encoded}`;
+  function cardBase() {
+    return window.location.protocol === 'https:'
+      ? new URL('card.html', window.location.href).href.split('#')[0].split('?')[0]
+      : PRODUCTION_CARD_URL;
   }
 
-  function buildPayload(data, format) {
-    if (format === 'https') {
-      return buildHttpsCardUrl(data);
-    }
-    if (format === 'url') {
-      return data.linkedin;
-    }
-    if (format === 'mecard') {
-      return buildMeCard(data);
-    }
-    if (format === 'text') {
-      return [
-        `Name: ${data.name}`,
-        `Mobile: ${data.mobile}`,
-        `WhatsApp Name: ${data.whatsapp}`,
-        `LinkedIn: ${data.linkedin}`,
-        `ID: ${data.uid}`,
-      ].join('\n');
-    }
-    if (format === 'json') {
-      return JSON.stringify(
-        {
-          id: data.uid,
-          name: data.name,
-          mobile: data.mobile,
-          whatsappName: data.whatsapp,
-          linkedin: data.linkedin,
-        },
-        null,
-        2
-      );
-    }
-    return buildVCard(data);
+  function currentFormat() {
+    return els.typeLink.checked ? 'custom' : els.format.value;
   }
 
-  function validateForm(showErrors) {
-    const name = els.name.value.trim();
+  // show: true reports every problem (Generate or Save), and an input reports
+  // only that field's problem once something has been entered in it.
+  function validateForm(show, format) {
+    const contact = window.MeetQRContact;
     const country = els.country.value;
-    const mobile = country ? window.MeetQRContact.normalizePhone(els.mobile.value, country) : '';
-    const whatsapp = els.whatsapp.value.trim();
-    const linkedinRaw = els.linkedin.value.trim();
-    const linkedin = window.MeetQRContact.normalizeLinkedIn(linkedinRaw);
-
-    let valid = true;
-
-    if (!window.MeetQRContact.safeField(name)) {
-      valid = false;
-      if (showErrors) els.errName.textContent = 'Please enter the individual\'s name.';
-    } else {
-      els.errName.textContent = '';
-    }
-
-    if (!mobile) {
-      valid = false;
-      if (showErrors) els.errMobile.textContent = country
-        ? `Enter a valid number for the selected country (country code ${window.MeetQRContact.getCallingCode(country)}).`
-        : 'Select a country to set the country code.';
-    } else {
-      els.errMobile.textContent = '';
-    }
-
-    if (!window.MeetQRContact.safeField(whatsapp)) {
-      valid = false;
-      if (showErrors) els.errWhatsapp.textContent = 'Please enter the WhatsApp name.';
-    } else {
-      els.errWhatsapp.textContent = '';
-    }
-
-    if (!linkedin) {
-      valid = false;
-      if (showErrors) {
-        els.errLinkedin.textContent = 'Please enter an HTTPS LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).';
-      }
-    } else {
-      els.errLinkedin.textContent = '';
-    }
-
-    if (valid && !els.uid.value) els.uid.value = generateUniqueId();
-
-    return {
-      valid,
-      data: {
-        uid: els.uid.value,
-        name,
-        country,
-        mobile,
-        whatsapp,
-        linkedin,
-      },
+    const text = input => input.value.trim();
+    const data = {
+      uid: '',
+      name: text(els.name),
+      country,
+      mobile: country ? contact.normalizePhone(els.mobile.value, country) : '',
+      whatsappLink: els.whatsappLink.checked,
+      whatsapp: els.whatsappLink.checked ? text(els.whatsapp) : '',
+      email: contact.normalizeEmail(els.email.value),
+      company: text(els.company),
+      title: text(els.title),
+      website: contact.normalizeWebsite(els.website.value),
+      linkedin: contact.normalizeLinkedIn(els.linkedin.value),
     };
+    const plain = value => !value || contact.safeField(value);
+    const checks = [
+      [els.name, els.errName, contact.safeField(data.name), 'Enter a name.'],
+      [els.mobile, els.errMobile, data.mobile, country
+        ? `Enter a valid number for the selected country (country code ${contact.getCallingCode(country)}).`
+        : 'Select a country to set the country code.'],
+      [els.title, els.errTitle, plain(data.title), 'Remove the unusual characters from the job title.'],
+      [els.company, els.errCompany, plain(data.company), 'Remove the unusual characters from the company.'],
+      [els.email, els.errEmail, data.email || !text(els.email), 'Enter a valid email, such as name@example.com.'],
+      [els.website, els.errWebsite, data.website || !text(els.website), 'Enter a valid website, such as www.example.com.'],
+      [els.linkedin, els.errLinkedin, data.linkedin || (!text(els.linkedin) && format !== 'url'), text(els.linkedin)
+        ? 'Enter an HTTPS LinkedIn link, such as https://www.linkedin.com/in/username.'
+        : 'Enter a LinkedIn link, or choose another QR format.'],
+      [els.whatsapp, els.errWhatsapp, plain(data.whatsapp), 'Remove the unusual characters from the WhatsApp name.'],
+    ];
+    let firstInvalid = null;
+    checks.forEach(([input, error, ok, message]) => {
+      if (!ok) firstInvalid ??= input;
+      if (ok) {
+        error.textContent = '';
+        input.ariaInvalid = 'false';
+      } else if (show === true || (show === input && text(input))) {
+        error.textContent = message;
+        input.ariaInvalid = 'true';
+      }
+    });
+
+    if (!firstInvalid && !els.uid.value) els.uid.value = generateUniqueId();
+    data.uid = els.uid.value;
+    return { valid: !firstInvalid, firstInvalid, hasRequired: contact.safeField(data.name) && !!data.mobile, data };
   }
 
   function setExportEnabled(enabled) {
@@ -260,6 +184,7 @@
       if (window.MeetQRButtons) window.MeetQRButtons.setDisabled(button, disabled);
       else button.disabled = disabled;
     });
+    els.btnVisitingCard.hidden = !enabled || !currentVCard;
   }
 
   function clearPreview() {
@@ -267,6 +192,7 @@
     els.statusBadge.textContent = 'Incomplete';
     els.statusBadge.classList.remove('active');
     els.payloadPreview.textContent = '—';
+    els.printHint.hidden = true;
     currentPayload = '';
     currentVCard = '';
     setExportEnabled(false);
@@ -331,9 +257,22 @@
     return true;
   }
 
+  function showCardDetails(data) {
+    els.cardName.textContent = data.name || 'Your Name';
+    const role = [data.title, data.company].filter(Boolean).join(', ');
+    const rows = {
+      role, mobile: data.mobile || '—', email: data.email, website: data.website,
+      linkedin: data.linkedin, whatsapp: data.whatsapp,
+    };
+    Object.entries(rows).forEach(([key, value]) => {
+      document.getElementById(`card-${key}`).textContent = value;
+      document.getElementById(`card-${key}-row`).hidden = !value;
+    });
+  }
+
   function updatePreview(showErrors, generate = false) {
     const revision = ++previewRevision;
-    const format = els.format.value;
+    const format = currentFormat();
     const signed = format === 'signed';
     const code = document.getElementById('badge-code');
     code.hidden = true;
@@ -341,13 +280,18 @@
     document.getElementById('signing-note').hidden = !signed;
     setLinkMode(format === 'custom');
     if (linkMode) return updateLinkPreview(showErrors);
-    const { valid, data } = validateForm(showErrors);
+    els.whatsappField.hidden = !els.whatsappLink.checked;
+    const { valid, firstInvalid, hasRequired, data } = validateForm(showErrors, format);
     const placeholder = document.getElementById('qr-placeholder');
-    placeholder.textContent = 'Fill in the 4 fields to generate your unique QR code';
+    placeholder.textContent = !hasRequired
+      ? 'Enter a name and mobile number to see your QR code.'
+      : firstInvalid === els.linkedin && !els.linkedin.value.trim()
+        ? 'Enter a LinkedIn link to use this format.'
+        : 'One of the details isn’t valid yet. Check the form.';
     const formatLabels = {
       https: 'Unsigned HTTPS',
       signed: 'Signed HTTPS',
-      vcard: 'vCard 3.0',
+      vcard: 'Offline contact',
       mecard: 'MECARD',
       url: 'LinkedIn URL',
       text: 'Plain Text',
@@ -356,22 +300,41 @@
 
     els.cardUidPill.textContent = `ID: ${data.uid || '—'}`;
     els.cardFormatPill.textContent = formatLabels[format] || format;
-    els.cardName.textContent = data.name || 'Your Name';
-    els.cardMobile.textContent = data.mobile || '—';
-    els.cardWhatsapp.textContent = data.whatsapp || '—';
-    els.cardLinkedin.textContent = data.linkedin || '—';
+    showCardDetails(data);
 
     if (!valid || signed) {
       clearPreview();
+      if (!valid && generate) firstInvalid.focus();
       if (valid) {
         els.statusBadge.textContent = generate ? 'Signing…' : 'Ready to sign';
         placeholder.textContent = generate ? 'Signing in this browser…' : 'Select Generate Unique QR Code to sign this card.';
-        if (generate) signPreview(data, revision);
+        if (generate) {
+          showPreviewOnPhone();
+          signPreview(data, revision);
+        }
       }
       return false;
     }
 
-    return renderPreview(buildVCard(data), buildPayload(data, format));
+    const { buildVCard, buildPayload } = window.MeetQRContact;
+    return renderPreview(buildVCard(data), buildPayload(data, format, cardBase()));
+  }
+
+  // On narrow screens the QR sits below the form.
+  function showPreviewOnPhone() {
+    if (!window.matchMedia('(max-width: 860px)').matches) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    els.previewPanel.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  // Keep each square at 0.4 mm or more, and the whole code at 2 cm or more.
+  function showPrintHint(qrSize) {
+    const modules = qrSize + QR_MARGIN * 2;
+    const minCm = Math.max(2, Math.ceil(modules * 0.04 * 2) / 2);
+    const pixels = Math.ceil(PNG_MIN_SIZE / modules) * modules;
+    const maxCm = Math.floor(pixels / 300 * 2.54);
+    els.printHint.textContent = `Print this code at least ${minCm} cm wide. The PNG stays sharp up to ${maxCm} cm; use the SVG for anything larger.`;
+    els.printHint.hidden = false;
   }
 
   async function signPreview(data, revision) {
@@ -381,7 +344,7 @@
       if (revision !== previewRevision) return;
       const url = new URL('card.html', window.location.href);
       url.hash = result.hash;
-      if (renderPreview(buildVCard(data), url.href, true)) {
+      if (renderPreview(window.MeetQRContact.buildVCard(data), url.href, true)) {
         const code = document.getElementById('badge-code');
         code.textContent = 'Comparison code · ' + result.code;
         code.hidden = false;
@@ -399,9 +362,9 @@
     currentPayload = payload;
 
     try {
-      window.MeetQR.renderToCanvas(els.qrCanvas, currentPayload, {
+      const qr = window.MeetQR.renderToCanvas(els.qrCanvas, currentPayload, {
         size: signed ? 720 : 340,
-        margin: 4,
+        margin: QR_MARGIN,
         darkColor: '#000000',
         lightColor: '#ffffff',
       });
@@ -409,6 +372,7 @@
       els.statusBadge.textContent = 'QR Ready';
       els.statusBadge.classList.add('active');
       els.payloadPreview.textContent = currentPayload;
+      showPrintHint(qr.size);
       setExportEnabled(true);
       return true;
     } catch (err) {
@@ -419,6 +383,7 @@
       els.statusBadge.textContent = 'Error';
       els.statusBadge.classList.remove('active');
       els.payloadPreview.textContent = err.message;
+      els.printHint.hidden = true;
       setExportEnabled(false);
       return false;
     }
@@ -446,14 +411,21 @@
   function loadSavedProfiles() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : [];
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
     } catch (_) {
       return [];
     }
   }
 
   function writeSavedProfiles(list) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      return true;
+    } catch (_) {
+      showToast('This browser couldn’t save the change. Its storage may be full or blocked.');
+      return false;
+    }
   }
 
   function renderSavedProfiles() {
@@ -484,7 +456,7 @@
 
       const subEl = document.createElement('div');
       subEl.className = 'saved-item-sub';
-      subEl.textContent = `${p.mobile} • WA: ${p.whatsapp} • ${p.uid}`;
+      subEl.textContent = [p.mobile, p.company, p.uid].filter(Boolean).join(' • ');
 
       info.appendChild(nameEl);
       info.appendChild(subEl);
@@ -514,17 +486,35 @@
     els.country.value = phone.country;
     els.mobile.value = phone.nationalNumber;
     updateCountryDisplay();
-    els.whatsapp.value = profile.whatsapp;
-    els.linkedin.value = profile.linkedin;
+    // Profiles saved before these fields existed leave them undefined.
+    els.whatsappLink.checked = profile.whatsappLink !== false;
+    els.whatsapp.value = profile.whatsapp || '';
+    els.email.value = profile.email || '';
+    els.company.value = profile.company || '';
+    els.title.value = profile.title || '';
+    els.website.value = profile.website || '';
+    els.linkedin.value = profile.linkedin || '';
     els.uid.value = profile.uid || generateUniqueId();
     updatePreview(false);
     showToast(`Loaded ${profile.name}`);
   }
 
   function deleteProfile(uid) {
-    writeSavedProfiles(loadSavedProfiles().filter(profile => profile.uid !== uid));
+    const profiles = loadSavedProfiles();
+    const index = profiles.findIndex(profile => profile.uid === uid);
+    if (index < 0) return;
+    const [removed] = profiles.splice(index, 1);
+    if (!writeSavedProfiles(profiles)) return;
     renderSavedProfiles();
-    showToast('Profile removed');
+    showToast(`Removed ${removed.name}`, () => {
+      const current = loadSavedProfiles();
+      if (!current.some(profile => profile.uid === uid)) current.splice(index, 0, removed);
+      if (!writeSavedProfiles(current)) return;
+      renderSavedProfiles();
+      showToast(`Restored ${removed.name}`);
+    });
+    // The Delete button that had focus is gone, so keep Undo within reach.
+    els.toastUndo.focus({ preventScroll: true });
   }
 
   function actionButton(label, style, onClick) {
@@ -541,24 +531,39 @@
   els.form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (updatePreview(true, true)) {
+      showPreviewOnPhone();
       showToast('Unique QR Code generated!');
     }
   });
 
-  [els.name, els.mobile, els.whatsapp, els.linkedin, els.format, els.customUrl].forEach((input) => {
+  [els.name, els.mobile, els.whatsapp, els.email, els.company, els.title, els.website, els.linkedin,
+    els.customUrl].forEach((input) => {
     input.addEventListener('input', () => updatePreview(false));
-    input.addEventListener('change', () => updatePreview(false));
+    input.addEventListener('change', () => updatePreview(input));
   });
+  [els.typeContact, els.typeLink, els.format, els.whatsappLink].forEach((control) => {
+    control.addEventListener('change', () => updatePreview(false));
+  });
+  els.toastUndo.addEventListener('click', () => undoAction?.());
 
   els.country.addEventListener('change', () => {
     updateCountryDisplay();
-    updatePreview(true);
+    updatePreview(els.mobile);
   });
 
   els.regenUid.addEventListener('click', () => {
     els.uid.value = generateUniqueId();
     updatePreview(false);
     showToast('Generated new unique ID');
+  });
+
+  // The card page reads these details once and removes them.
+  els.btnVisitingCard.addEventListener('click', () => {
+    const { data } = validateForm(false, currentFormat());
+    try {
+      sessionStorage.setItem('meetqr_card_details', JSON.stringify(data));
+    } catch { /* The card page opens empty instead. */ }
+    window.location.href = '/visiting-card.html';
   });
 
   els.btnSample.addEventListener('click', () => {
@@ -572,7 +577,12 @@
     els.country.value = 'IN';
     els.mobile.value = '98765 43210';
     updateCountryDisplay();
-    els.whatsapp.value = 'Aarav S.';
+    els.whatsappLink.checked = true;
+    els.whatsapp.value = '';
+    els.email.value = 'aarav@example.com';
+    els.company.value = 'Example Studio';
+    els.title.value = 'Product Designer';
+    els.website.value = 'https://www.example.com';
     els.linkedin.value = 'https://www.linkedin.com/in/aarav-sharma';
     els.uid.value = generateUniqueId();
     updatePreview(true);
@@ -589,28 +599,39 @@
     els.country.value = 'IN';
     updateCountryDisplay();
     els.uid.value = '';
-    els.errName.textContent = '';
-    els.errMobile.textContent = '';
-    els.errWhatsapp.textContent = '';
-    els.errLinkedin.textContent = '';
+    [els.errName, els.errMobile, els.errEmail, els.errCompany, els.errTitle, els.errWebsite,
+      els.errLinkedin, els.errWhatsapp].forEach((error) => { error.textContent = ''; });
+    [els.name, els.mobile, els.email, els.company, els.title, els.website,
+      els.linkedin, els.whatsapp].forEach((input) => { input.ariaInvalid = 'false'; });
     updatePreview(false);
   });
 
   els.btnSaveProfile.addEventListener('click', () => {
     if (linkMode) return;
-    const { valid, data } = validateForm(true);
-    if (!valid) return;
+    const { valid, firstInvalid, data } = validateForm(true);
+    if (!valid) {
+      firstInvalid.focus();
+      return;
+    }
     const profiles = loadSavedProfiles().filter((p) => p.uid !== data.uid);
+    if (profiles.length >= MAX_PROFILES) {
+      showToast(`You have ${profiles.length} saved contacts, which is the limit. Delete one to save another.`);
+      return;
+    }
     profiles.unshift(data);
-    writeSavedProfiles(profiles.slice(0, 10));
+    if (!writeSavedProfiles(profiles)) return;
     renderSavedProfiles();
-    showToast('Profile saved locally');
+    showToast('Profile saved in this browser');
   });
 
   els.btnDlPng.addEventListener('click', () => {
     if (!currentPayload) return;
     const filename = linkMode ? 'link-qr.png' : `${safeSlug(els.name.value)}-qr.png`;
-    els.qrCanvas.toBlob((blob) => {
+    const canvas = document.createElement('canvas');
+    window.MeetQR.renderToCanvas(canvas, currentPayload, {
+      minSize: PNG_MIN_SIZE, margin: QR_MARGIN, darkColor: '#000000',
+    });
+    canvas.toBlob((blob) => {
       if (blob) {
         downloadFile(filename, blob, 'image/png');
       }
@@ -619,7 +640,7 @@
 
   els.btnDlSvg.addEventListener('click', () => {
     if (!currentPayload) return;
-    const svg = window.MeetQR.renderToSVG(currentPayload, { margin: 4 });
+    const svg = window.MeetQR.renderToSVG(currentPayload, { margin: QR_MARGIN });
     const filename = linkMode ? 'link-qr.svg' : `${safeSlug(els.name.value)}-qr.svg`;
     downloadFile(filename, svg, 'image/svg+xml;charset=utf-8');
   });

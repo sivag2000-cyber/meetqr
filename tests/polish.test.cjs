@@ -17,7 +17,8 @@ test('Clear empties the contact and ID, preserves saved profiles, and creates a 
   const previousId = e.get('input-uid').value;
   await e.get('btn-save-profile').click();
   await e.get('btn-clear').click();
-  for (const id of ['input-name', 'input-mobile', 'input-whatsapp', 'input-linkedin', 'input-uid']) {
+  for (const id of ['input-name', 'input-mobile', 'input-whatsapp', 'input-linkedin', 'input-email',
+    'input-company', 'input-title', 'input-website', 'input-uid']) {
     assert.equal(e.get(id).value, '', id);
   }
   assert.equal(e.get('btn-dl-png').disabled, true);

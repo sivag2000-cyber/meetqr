@@ -4,11 +4,12 @@
 
 ## Saved Parameters
 
-1. **Name of the Individual**
-2. **Mobile Number**
-3. **WhatsApp Name**
-4. **LinkedIn Profile Link**
-5. **Unique QR ID** (`MEET-XXXX-XXXX`)
+Only the name and mobile number are required.
+
+1. **Name** and **mobile number**
+2. **WhatsApp chat link** (on by default) and an optional WhatsApp name
+3. **Job title, company, email, website and LinkedIn link** (all optional)
+4. **Unique QR ID** (`MEET-XXXX-XXXX`), which identifies the saved profile and its signing key. Offline contacts leave it out.
 
 Choose a country, then enter the local mobile number (for example, India and `98765 43210`). The calling code appears automatically beside the number. Country-specific national prefixes are handled when converting the number, and links and exports always use the complete international number. A full `+` number is also accepted when it matches the selected country. Saved profiles retain their country; older profiles infer it from the stored international number when possible.
 
@@ -18,7 +19,7 @@ LinkedIn links must use HTTPS and belong to `linkedin.com` or one of its subdoma
 
 - **vCard 3.0 (default):** Startup, Clear and Load Sample use vCard. The QR carries a contact file directly, so reading the contact does not require loading the HTTPS card. Contact-import support depends on the scanner and phone.
 - **Optional HTTPS card:** Encodes the fields and Unique ID in a URL fragment (`https://<your-site>.vercel.app/card.html#d=...`). The browser reads the fragment locally; fragments are not part of the HTTP request to the host. Opening this card requires internet access to load the app.
-- **Local profiles:** Saved profiles are stored in this browser’s local storage (up to 10). The application code builds QR payloads and downloads locally, without a contact-upload endpoint or analytics integration. Anyone who receives the QR or its link can read its contents; the encoding is not encryption.
+- **Local profiles:** Saved profiles are stored in this browser’s local storage (up to 100). At the limit, saving a new profile is refused and nothing is removed. The application code builds QR payloads and downloads locally, without a contact-upload endpoint or analytics integration. Anyone who receives the QR or its link can read its contents; the encoding is not encryption.
 - **External actions:** WhatsApp, LinkedIn and the phone’s contact app operate under their own privacy settings. Contact syncing may send saved details to the recipient’s provider. This is why MeetQR does not promise that details are never sent to any server.
 - **Other formats:** MECARD, LinkedIn URL Only, Plain Text and JSON are also available.
 
@@ -30,10 +31,12 @@ Unsigned HTTPS links still open with an unsigned label. Offline vCard and downlo
 contact files carry no signature. Signed links open on the generating site, so use
 the public HTTPS site for sharing. Local or protected previews are for testing only.
 
-The versioned fragment uses `#s1=body.publicKey.signature` with unpadded base64url.
+The versioned fragment uses `#s2=body.publicKey.signature` with unpadded base64url.
 The UTF-8 JSON body is an ordered array of ID, name, international phone,
-WhatsApp name, LinkedIn URL and sender-reported UTC date. Web Crypto ECDSA
-P-256/SHA-256 signs `MeetQR#s1=body.publicKey`. Recipients verify the signature
+WhatsApp name, LinkedIn URL, sender-reported UTC date, email, company, job title,
+website and `1` or `0` for the WhatsApp link. Missing optional fields are empty strings.
+Earlier `#s1=` cards, which hold only the first six fields, still verify. Web Crypto ECDSA
+P-256/SHA-256 signs `MeetQR#s2=body.publicKey`. Recipients verify the signature
 and validate contact fields before showing actions. The comparison code is the
 first 80 bits of SHA-256 of the raw public key, displayed in grouped Base32.
 
@@ -62,6 +65,43 @@ MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs
 3. Follow the login/project prompts. Vercel will give you a live `https://...vercel.app` URL.
 4. Open that `https://...vercel.app` URL to generate a vCard QR. Select HTTPS Card explicitly when you want a link to the recipient page.
 
+## Shared engine
+
+`contact.js` validates contacts and builds every contact format, and `qr.js` generates the codes. Neither needs a browser page (only `renderToCanvas` takes a canvas), so other channels can use the same logic. `contact.js` expects `libphonenumber-js` on `globalThis.libphonenumber`; see `tests/engine.test.cjs`.
+
+The PNG export is at least 1,200 pixels wide. The suggested minimum print width keeps each QR square at 0.4 mm or more, and the whole code at 2 cm or more.
+
+## Visiting cards and ID cards
+
+`visiting-card.html` and `id-card.html` make two-sided cards and save them as PDFs for a print shop. `cards.js` holds the layouts and needs no page; `print.js` runs the two pages.
+
+- Each card is one list of shapes in millimetres. The preview (SVG) and the PDF both draw from it, so they match.
+- Sizes: visiting card 89 × 51 mm, ID card 54 × 86 mm, each with 3 mm bleed. Colours are CMYK, text is outlined, and QR codes are 100% black. Logos and photos stay RGB.
+- QR squares must be at least 0.4 mm wide, or the page refuses to save.
+- An ID card's QR code carries the office number, not the holder's own. Layouts must not resemble government IDs.
+- Outlined text uses the Figtree files in `fonts/`, which cover English letters only. Other scripts need a shaping engine such as HarfBuzz.
+- The fonts are inlined in the script because the security policy blocks network requests.
+- After changing a layout, run `node site/make-card-images.mjs` to redraw the two cards on the home page.
+
+### Team cards and pricing
+
+`team-cards.html` makes one card for each person in a pasted or CSV list. `team-list.js` reads the list and matches photos by file name, `team.js` runs the page, and `card-tools.js` holds what it shares with `print.js`.
+
+- `FREE_PEOPLE` in `team-list.js` is the number of people in one free file. The pricing, team and `llms.txt` pages state it, and a test checks them.
+- The limit runs in the browser, so it is a prompt and not a lock. Selling larger files needs a server that checks the payment.
+- `pricing.html` describes the Team pack as not on sale. Update its prices, structured data and `llms.txt` together when that changes.
+
+The header and footer of every page are in `site/header.html` and `site/footer.html`.
+
+## Search and AI discovery
+
+The public address lives in `site/site.json`. The build puts it into every page, `robots.txt`, `sitemap.xml` and `llms.txt`. When the address changes, also update `PRODUCTION_CARD_URL` in `app.js` (a test checks that they match) and replace `public/meetqr-website-qr.png`, which encodes the old address. Keep the old address online, because shared web cards point to it.
+
+- Update `lastmod` in `site/sitemap.xml` and `dateModified` in a guide only when that page's content changes.
+- When adding a page, add it to `vite.config.ts`, `site/sitemap.xml` and `site/llms.txt`.
+- `robots.txt` allows every crawler. `card.html` stays out of search through its `noindex` tag, because it shows shared contacts.
+- `llms.txt` is optional. Google ignores it.
+
 ## Development checks
 
 The static build bundles React, TanStack Table, shadcn/ui and `libphonenumber-js` locally. It makes no external lookup when processing a contact or searching the table. The test-only `jsqr` dependency independently decodes the generated QR payloads.
@@ -85,4 +125,4 @@ The installed block in `src/components/tables/data-table/` is adapted to real co
 
 The regression suite covers the original six formats, signed payload verification, country selection, saved-profile compatibility, unsafe LinkedIn links and vCard export. Browser UAT and phone-camera/contact-import checks are separate. Phone metadata validates number format and possible length, not ownership or whether a WhatsApp account exists.
 
-Saved contacts remain limited to 10 profiles on the current device. Search, sort and pagination change only the table view; Load restores a contact to the QR form and Delete removes that profile from local storage. The table is horizontally scrollable on narrow screens.
+Saved contacts are limited to 100 profiles on the current device, and a deleted profile can be restored with Undo for 10 seconds. Search, sort and pagination change only the table view; Load restores a contact to the QR form and Delete removes that profile from local storage. The table is horizontally scrollable on narrow screens.

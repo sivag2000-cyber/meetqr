@@ -3,8 +3,13 @@ export type SavedProfile = {
   name: string;
   country?: string;
   mobile: string;
-  whatsapp: string;
-  linkedin: string;
+  whatsapp?: string;
+  whatsappLink?: boolean;
+  email?: string;
+  company?: string;
+  title?: string;
+  website?: string;
+  linkedin?: string;
 };
 export type ContactsProps = {
   profiles: SavedProfile[];

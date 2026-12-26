@@ -1,4 +1,9 @@
-// Shared validation for generator inputs and untrusted recipient-card payloads.
+// Shared contact engine: validation for generator inputs and untrusted card
+// payloads, plus every contact format. It needs no DOM, so a server can use it.
+//
+// A contact is { uid, name, mobile, whatsappLink, whatsapp, email, company,
+// title, website, linkedin }. Only name and mobile are required. ID cards also
+// set workPhone (the number is an office line) and note.
 (function (global) {
   'use strict';
 
@@ -52,8 +57,143 @@
     }
   }
 
+  function normalizeEmail(value) {
+    const email = typeof value === 'string' ? value.trim() : '';
+    return email.length <= 254 &&
+      /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(email) ? email : '';
+  }
+
+  function normalizeWebsite(value) {
+    if (typeof value !== 'string' || /[\s\\\u0000-\u001f\u007f\p{Bidi_Control}]/u.test(value.trim())) return '';
+    const raw = value.trim();
+    if (!raw) return '';
+    try {
+      const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+      if (url.username || url.password || !/[^.]\.[^.]/.test(url.hostname)) return '';
+      return url.href;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function escapeVCard(value) {
+    return String(value)
+      .replace(/\\/g, '\\\\')
+      .replace(/\n/g, '\\n')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,');
+  }
+
+  function escapeMeCard(value) {
+    return String(value).replace(/([\\;,])/g, '\\$1');
+  }
+
+  function whatsappUrl(data) {
+    return data.whatsappLink ? `https://wa.me/${data.mobile.replace(/\D/g, '')}` : '';
+  }
+
+  function buildVCard(data) {
+    const [firstName = '', ...rest] = data.name.trim().split(/\s+/);
+    // Plain URL lines: some scanners ignore grouped ones such as item1.URL.
+    return [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      `FN:${escapeVCard(data.name)}`,
+      `N:${escapeVCard(rest.join(' '))};${escapeVCard(firstName)};;;`,
+      data.company && `ORG:${escapeVCard(data.company)}`,
+      data.title && `TITLE:${escapeVCard(data.title)}`,
+      `TEL;TYPE=${data.workPhone ? 'WORK' : 'CELL'}:${data.mobile}`,
+      data.email && `EMAIL:${escapeVCard(data.email)}`,
+      data.website && `URL:${data.website}`,
+      data.linkedin && `URL:${data.linkedin}`,
+      whatsappUrl(data) && `URL:${whatsappUrl(data)}`,
+      data.whatsapp && `NOTE:${escapeVCard(`WhatsApp: ${data.whatsapp}`)}`,
+      data.note && `NOTE:${escapeVCard(data.note)}`,
+      'END:VCARD',
+    ].filter(Boolean).join('\r\n');
+  }
+
+  function buildMeCard(data) {
+    // MECARD has no job title field, so the title goes in the note.
+    const note = [data.title, data.whatsapp && `WhatsApp: ${data.whatsapp}`].filter(Boolean).join(' | ');
+    return 'MECARD:' + [
+      ['N', data.name], ['ORG', data.company], ['TEL', data.mobile], ['EMAIL', data.email],
+      ['URL', data.website], ['URL', data.linkedin], ['URL', whatsappUrl(data)], ['NOTE', note],
+    ].filter(([, value]) => value).map(([key, value]) => `${key}:${escapeMeCard(value)};`).join('') + ';';
+  }
+
+  function buildText(data) {
+    return [
+      ['Name', data.name], ['Job title', data.title], ['Company', data.company],
+      ['Mobile', data.mobile], ['Email', data.email], ['Website', data.website],
+      ['LinkedIn', data.linkedin], ['WhatsApp name', data.whatsapp], ['WhatsApp', whatsappUrl(data)],
+      ['ID', data.uid],
+    ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`).join('\n');
+  }
+
+  function buildJson(data) {
+    return JSON.stringify({
+      id: data.uid,
+      name: data.name,
+      mobile: data.mobile,
+      company: data.company || undefined,
+      jobTitle: data.title || undefined,
+      email: data.email || undefined,
+      website: data.website || undefined,
+      linkedin: data.linkedin || undefined,
+      whatsappName: data.whatsapp || undefined,
+      whatsappLink: whatsappUrl(data) || undefined,
+    }, null, 2);
+  }
+
+  // Compact web-card fields. Cards made before wa existed always offered
+  // WhatsApp, so only an explicit 0 turns it off.
+  function toCard(data) {
+    return {
+      id: data.uid,
+      n: data.name,
+      m: data.mobile,
+      w: data.whatsapp || undefined,
+      l: data.linkedin || undefined,
+      e: data.email || undefined,
+      o: data.company || undefined,
+      t: data.title || undefined,
+      u: data.website || undefined,
+      wa: data.whatsappLink ? undefined : 0,
+    };
+  }
+
+  // Returns null when any supplied field fails validation.
+  function fromCard(card) {
+    if (!card || !safeField(card.n) || [card.id, card.w, card.o, card.t].some(v => v && !safeField(v))) return null;
+    const data = {
+      uid: card.id || 'MEET-CARD', name: card.n, mobile: normalizePhone(card.m),
+      whatsapp: card.w || '', whatsappLink: card.wa !== 0, company: card.o || '', title: card.t || '',
+      email: normalizeEmail(card.e), website: normalizeWebsite(card.u), linkedin: normalizeLinkedIn(card.l),
+    };
+    if (!data.mobile || (card.e && !data.email) || (card.u && !data.website) || (card.l && !data.linkedin)) return null;
+    return data;
+  }
+
+  function buildCardUrl(data, cardBase) {
+    const bytes = new TextEncoder().encode(JSON.stringify(toCard(data)));
+    const encoded = btoa(String.fromCharCode(...bytes))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return `${cardBase}#d=${encoded}`;
+  }
+
+  function buildPayload(data, format, cardBase) {
+    if (format === 'https') return buildCardUrl(data, cardBase);
+    if (format === 'url') return data.linkedin;
+    if (format === 'mecard') return buildMeCard(data);
+    if (format === 'text') return buildText(data);
+    if (format === 'json') return buildJson(data);
+    return buildVCard(data);
+  }
+
   global.MeetQRContact = {
-    normalizePhone, normalizeLinkedIn, getCallingCode, splitPhone, safeField,
+    normalizePhone, normalizeLinkedIn, normalizeEmail, normalizeWebsite, getCallingCode, splitPhone, safeField,
+    whatsappUrl, buildVCard, buildText, buildPayload, fromCard,
     getCountries: () => global.libphonenumber.getCountries(),
   };
 })(typeof window !== 'undefined' ? window : globalThis);
