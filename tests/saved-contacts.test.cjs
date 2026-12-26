@@ -314,3 +314,178 @@ test('the restore message mentions links only when one was dropped', async () =>
   const one = await restore(openPage('index.html'), await backUp(openPage('index.html', '', stale)));
   assert.match(one, /^Restored 2 contacts, 1 without a signed link/);
 });
+
+const dialogOpen = page => page.elements.get('same-person-dialog')?.open === true;
+const choose = (page, button) => page.elements.get(`btn-same-person-${button}`).click();
+const duplicates = page => [...page.context.MeetQRContact.findDuplicates(rows(page))].sort();
+async function savedAsha(page) {
+  await type(page, { 'input-name': 'Asha', 'input-mobile': '98765 43210' });
+  await save(page);
+  return rows(page)[0];
+}
+
+test('a signed card made after Save belongs to the saved contact when nothing differs', async () => {
+  const page = openPage('index.html');
+  const { uid } = await savedAsha(page);
+  await generateSigned(page);
+  await save(page);
+  const [row, ...others] = rows(page);
+  assert.equal(others.length, 0);
+  assert.equal(row.uid, uid);
+  assert.equal(row.signedLink, page.elements.get('payload-preview').textContent);
+  // Generating again keeps the same link.
+  await page.elements.get('contact-form').dispatch('submit');
+  await until(() => page.elements.get('status-badge').textContent === 'QR Ready');
+  await save(page);
+  assert.deepEqual(rows(page), [row]);
+});
+
+test('saving a name and number that exist asks first, and Update replaces the row', async () => {
+  const page = openPage('index.html');
+  const before = await savedAsha(page);
+  // Case, spaces and the way the number is typed don't make another person.
+  await type(page, { 'input-name': ' asha ', 'input-mobile': '098765 43210', 'input-title': 'Manager' });
+  await save(page);
+  assert.deepEqual(rows(page), [before], 'nothing is added or changed yet');
+  assert.equal(dialogOpen(page), true);
+  assert.match(page.elements.get('same-person-saved').textContent, new RegExp(before.uid));
+  await choose(page, 'cancel');
+  assert.deepEqual(rows(page), [before]);
+
+  await save(page);
+  await choose(page, 'update');
+  assert.equal(dialogOpen(page), false);
+  assert.deepEqual(rows(page).map(({ uid, title }) => [uid, title]), [[before.uid, 'Manager']]);
+  assert.deepEqual(duplicates(page), []);
+});
+
+test('Save as a second card adds a row, and both are possible duplicates', async () => {
+  const page = openPage('index.html');
+  const before = await savedAsha(page);
+  await type(page, { 'input-title': 'Manager' });
+  await generateSigned(page);
+  const link = page.elements.get('payload-preview').textContent;
+  await save(page);
+  assert.equal(rows(page).length, 1);
+  await choose(page, 'second');
+  const saved = rows(page);
+  assert.deepEqual(saved.map(({ title }) => title), ['Manager', '']);
+  assert.deepEqual(saved[1], before);
+  // The second card keeps the link that was on screen.
+  assert.equal(saved[0].signedLink, link);
+  assert.equal(saved[0].needsSignedCard, undefined);
+  assert.deepEqual(duplicates(page), saved.map(({ uid }) => uid).sort());
+});
+
+test('Update with a new signed card on screen keeps that card and drops the old link', async () => {
+  const local = await signedContact();
+  const page = openPage('index.html', '', [local]);
+  await type(page, { 'input-name': 'Asha', 'input-mobile': '98765 43210', 'input-title': 'Manager' });
+  await generateSigned(page);
+  const link = page.elements.get('payload-preview').textContent;
+  await save(page);
+  await choose(page, 'update');
+  const [row, ...others] = rows(page);
+  assert.equal(others.length, 0);
+  assert.equal(row.signedLink, link);
+  assert.notEqual(link, local.signedLink);
+  assert.equal(row.title, 'Manager');
+
+  // Without a new signed card, the old link goes and the row is marked.
+  const plain = openPage('index.html', '', [local]);
+  await type(plain, { 'input-name': 'Asha', 'input-mobile': '98765 43210', 'input-title': 'Manager' });
+  await save(plain);
+  await choose(plain, 'update');
+  assert.equal(rows(plain)[0].uid, local.uid);
+  assert.equal(rows(plain)[0].signedLink, undefined);
+  assert.equal(rows(plain)[0].needsSignedCard, true);
+});
+
+test('New ID allows a second card with the same details, after asking', async () => {
+  const page = openPage('index.html');
+  const before = await savedAsha(page);
+  await page.elements.get('btn-regen-uid').click();
+  await generateSigned(page);
+  await save(page);
+  assert.equal(rows(page).length, 1);
+  assert.equal(dialogOpen(page), true);
+  await choose(page, 'second');
+  assert.equal(rows(page).length, 2);
+  assert.notEqual(rows(page)[0].uid, before.uid);
+  assert.ok(rows(page)[0].signedLink);
+});
+
+test('people who share only a name or only a number are separate and not marked', async () => {
+  const page = openPage('index.html');
+  await savedAsha(page);
+  await generateSigned(page);
+  // The form now has the saved contact's ID. The next people must not use it.
+  await type(page, { 'input-name': 'Bala' });
+  await save(page);
+  await type(page, { 'input-name': 'Asha', 'input-mobile': '91234 56789' });
+  await save(page);
+  const saved = rows(page);
+  assert.equal(dialogOpen(page), false);
+  assert.deepEqual(saved.map(({ name, mobile }) => [name, mobile]),
+    [['Asha', '+919123456789'], ['Bala', '+919876543210'], ['Asha', '+919876543210']]);
+  assert.equal(new Set(saved.map(({ uid }) => uid)).size, 3);
+  assert.deepEqual(saved.map(({ signedLink }) => !!signedLink), [false, false, true]);
+  assert.deepEqual(duplicates(page), []);
+});
+
+test('rows that differ only in an optional detail are marked, not deleted or blocked', async () => {
+  const saved = [contact({ title: 'Designer' }), contact({ uid: 'MEET-TEST-0002', website: 'https://example.com/' }),
+    contact({ uid: 'MEET-TEST-0003', name: 'Bala' })];
+  const page = openPage('index.html', '', saved);
+  assert.deepEqual(rows(page), saved);
+  assert.deepEqual(duplicates(page), ['MEET-TEST-0001', 'MEET-TEST-0002']);
+  // Each one can still be opened and updated without a question.
+  await loadRow(page, 1);
+  await type(page, { 'input-title': 'Manager' });
+  await save(page);
+  assert.equal(dialogOpen(page), false);
+  assert.deepEqual(rows(page).map(({ uid, title }) => [uid, title]),
+    [['MEET-TEST-0002', 'Manager'], ['MEET-TEST-0001', 'Designer'], ['MEET-TEST-0003', '']]);
+});
+
+test('Restore offers the same choice for a person saved under another ID', async () => {
+  const saved = [contact()];
+  const text = await backUp(openPage('index.html', '', [contact({ uid: 'MEET-TEST-0002', title: 'Manager' }),
+    contact({ uid: 'MEET-TEST-0003', name: 'Bala' })]));
+  const restoreWith = async choice => {
+    const page = openPage('index.html', '', saved);
+    const e = page.elements;
+    addButtons(page);
+    e.get('backup-file').files = [{ size: text.length, text: async () => text }];
+    await e.get('backup-file').dispatch('change');
+    const [, select] = e.get('restore-list').children[0].children[0].children;
+    assert.deepEqual(select.children.map(({ value }) => value), ['', 'update', 'add']);
+    assert.equal(select.value, '', 'left out unless chosen');
+    select.value = choice;
+    await select.dispatch('change');
+    await e.get('btn-restore-confirm').click();
+    return page;
+  };
+  const summary = page => rows(page).map(({ uid, name, title }) => [uid, name, title]);
+  const bala = ['MEET-TEST-0003', 'Bala', ''];
+  assert.deepEqual(summary(await restoreWith('')), [['MEET-TEST-0001', 'Asha', ''], bala]);
+  assert.deepEqual(summary(await restoreWith('update')), [['MEET-TEST-0001', 'Asha', 'Manager'], bala]);
+  const second = await restoreWith('add');
+  assert.deepEqual(summary(second), [['MEET-TEST-0001', 'Asha', ''], ['MEET-TEST-0002', 'Asha', 'Manager'], bala]);
+  assert.deepEqual(duplicates(second), ['MEET-TEST-0001', 'MEET-TEST-0002']);
+});
+
+test('updating from a backup keeps a signed link only with the ID and details it holds', async () => {
+  const { applyRestore, planRestore } = await load();
+  const local = await signedContact();
+  const updates = new Map([['MEET-TEST-0002', 'MEET-TEST-0001']]);
+  const linked = await signedContact({ uid: 'MEET-TEST-0002', title: 'Manager' });
+  assert.equal(planRestore([local], [linked])[0].status, 'copy');
+  assert.deepEqual(await applyRestore([local], [linked], updates), [linked]);
+  const same = contact({ uid: 'MEET-TEST-0002' });
+  assert.deepEqual(await applyRestore([local], [same], updates), [local]);
+  const [row] = await applyRestore([local], [{ ...same, title: 'Manager' }], updates);
+  assert.equal(row.uid, 'MEET-TEST-0001');
+  assert.equal(row.signedLink, undefined);
+  assert.equal(row.needsSignedCard, true);
+});

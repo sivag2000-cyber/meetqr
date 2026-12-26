@@ -32,7 +32,8 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
         return this.dispatch('click');
       },
       dispatch(event) {
-        return Promise.all((this.events[event] || []).map(fn => fn({ preventDefault() {} })));
+        const handlers = [...(this.events[event] || []), this[`on${event}`]].filter(Boolean);
+        return Promise.all(handlers.map(fn => fn({ preventDefault() {} })));
       },
       reset() {
         for (const el of elements.values()) el.value = '';

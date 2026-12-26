@@ -60,3 +60,11 @@ it('does not turn unsafe legacy LinkedIn data into an active link', () => {
   render(<SavedContacts profiles={[unsafe]} onLoad={vi.fn()} onDelete={vi.fn()} />);
   expect(screen.queryByRole('link')).toBeNull();
 });
+
+it('marks contacts that share a name and number, and only those', () => {
+  const rows = [profile('Zara', 'MEET-ZARA-0001'), { ...profile('zara', 'MEET-ZARA-0002'), title: 'Manager' },
+    profile('Zara', 'MEET-ZARA-0003', '+919123456789'), profile('Amir', 'MEET-AMIR-0004')];
+  render(<SavedContacts profiles={rows} onLoad={vi.fn()} onDelete={vi.fn()} />);
+  const marked = screen.getAllByRole('row').slice(1).map(row => row.textContent!.includes('Possible duplicate'));
+  expect(marked).toEqual([true, true, false, false]);
+});
