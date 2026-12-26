@@ -73,7 +73,8 @@
   let currentPayload = '';
   let previewRevision = 0;
   let currentVCard = '';
-  let currentSignedLink = '';
+  // The signed card on screen: { uid, link }. It stays after a save.
+  let currentSigned = null;
   // The saved contact opened with Load. Only this one can be updated.
   let openedUid = '';
   let saving = false;
@@ -292,7 +293,7 @@
     code.hidden = true;
     code.textContent = '';
     document.getElementById('new-code-note').hidden = true;
-    currentSignedLink = '';
+    currentSigned = null;
     document.getElementById('signing-note').hidden = !signed;
     setLinkMode(format === 'custom');
     if (linkMode) return updateLinkPreview(showErrors);
@@ -351,16 +352,24 @@
     els.printHint.hidden = false;
   }
 
-  // Ends editing of a saved contact. The details stay in the form, but the next
-  // save makes a new contact. A signed card belongs to one ID, so it goes too.
-  function closeContact(message) {
+  // Ends editing of a saved contact. The details and the card stay on screen,
+  // but the next save makes a new contact.
+  function closeContact() {
     openedUid = '';
     els.uid.value = '';
-    els.cardUidPill.textContent = 'ID: —';
     showEditing('');
+  }
+
+  // Call when a saved contact is deleted or replaced. A signed card and its code
+  // must not stay on screen after the link they came from is gone.
+  function forgetContact(uid, message) {
+    const shown = currentSigned?.uid === uid;
+    if (uid !== openedUid && !shown) return;
+    if (uid === openedUid) closeContact();
     if (currentFormat() !== 'signed') return;
     previewRevision++;
-    currentSignedLink = '';
+    currentSigned = null;
+    els.cardUidPill.textContent = 'ID: —';
     clearPreview();
     ['badge-code', 'new-code-note'].forEach(id => { document.getElementById(id).hidden = true; });
     document.getElementById('badge-code').textContent = '';
@@ -378,15 +387,16 @@
   // The signed link stored with a saved contact, and whether it still holds
   // the details in the form.
   async function savedSignedCard(data) {
-    const link = loadSavedProfiles().find(profile => profile.uid === data.uid)?.signedLink;
-    if (!link) return null;
+    const profile = loadSavedProfiles().find(({ uid }) => uid === data.uid);
+    if (!profile?.signedLink || profile.needsSignedCard) return null;
+    const link = profile.signedLink;
     const { checkSignedLink } = await import('./signed-link.js');
     return { link, ...await checkSignedLink(data, link) };
   }
 
   function showSignedCard(data, link, code) {
     if (!renderPreview(window.MeetQRContact.buildVCard(data), link, true)) return false;
-    currentSignedLink = link;
+    currentSigned = { uid: data.uid, link };
     const codeEl = document.getElementById('badge-code');
     codeEl.textContent = 'Comparison code · ' + code;
     codeEl.hidden = false;
@@ -576,7 +586,7 @@
     openedUid = profile.uid || '';
     showEditing(openedUid && profile.name);
     updatePreview(false);
-    showToast(profile.signedLink && currentFormat() !== 'signed'
+    showToast(profile.signedLink && !profile.needsSignedCard && currentFormat() !== 'signed'
       ? `Loaded ${profile.name}. For its signed link, choose Signed web card under Advanced options.`
       : `Loaded ${profile.name}`);
   }
@@ -587,7 +597,7 @@
     if (index < 0) return;
     const [removed] = profiles.splice(index, 1);
     if (!writeSavedProfiles(profiles)) return;
-    if (uid === openedUid) closeContact('Generate to sign a new card.');
+    forgetContact(uid, 'Generate to sign a new card.');
     renderSavedProfiles();
     showToast(`Removed ${removed.name}`, () => {
       const current = loadSavedProfiles();
@@ -725,15 +735,13 @@
       return;
     }
     const restored = next.filter(({ uid }) => chosen.some(contact => contact.uid === uid));
-    const withoutLink = restored.filter(({ signedLink }) => !signedLink).length;
-    const flagged = restored.filter(({ needsSignedCard }) => needsSignedCard).length;
-    if (chosen.some(({ uid }) => uid === openedUid)) closeContact('Load the contact to see its card again.');
+    // Contacts that never had a signed link lost nothing, so they aren't counted.
+    const dropped = restored.filter(({ needsSignedCard }) => needsSignedCard).length;
+    chosen.forEach(({ uid }) => forgetContact(uid, 'Load the contact to see its card again.'));
     renderSavedProfiles();
     els.restoreDialog.close();
-    els.backupStatus.textContent = [
-      `Restored ${counted(chosen.length)}, ${withoutLink || 'none'} without a signed link.`,
-      flagged && `${flagged} of them ${flagged === 1 ? 'needs' : 'need'} a new signed card.`,
-    ].filter(Boolean).join(' ');
+    els.backupStatus.textContent = `Restored ${counted(chosen.length)}` + (!dropped ? '.'
+      : `, ${dropped} without a signed link because the old link holds other details. ${dropped === 1 ? 'It needs' : 'They need'} a new signed card.`);
   }
 
   function actionButton(label, style, onClick) {
@@ -841,7 +849,7 @@
     }
     const updating = !!openedUid;
     const existing = updating ? loadSavedProfiles().find((p) => p.uid === openedUid) : undefined;
-    const signedLink = currentSignedLink || existing?.signedLink;
+    const signedLink = (currentSigned?.uid === data.uid && currentSigned.link) || existing?.signedLink;
     let contact = existing?.needsSignedCard ? { ...data, needsSignedCard: true } : data;
     if (signedLink) {
       saving = true;
@@ -868,7 +876,7 @@
     }
     profiles.unshift(contact);
     if (!writeSavedProfiles(profiles)) return;
-    closeContact(`${data.name} is saved. Load the contact to see its card again.`);
+    closeContact();
     renderSavedProfiles();
     showToast(signedLink && !contact.signedLink
       ? `Updated ${data.name}. The old signed link was removed because it holds other details. Copies already shared still open.`
@@ -927,9 +935,24 @@
     window.print();
   });
 
+  // Rows saved before the check existed can hold a link with other details.
+  async function flagSavedContacts() {
+    const profiles = loadSavedProfiles();
+    if (!profiles.some(profile => profile?.signedLink && !profile.needsSignedCard)) return;
+    const { flagStaleLinks } = await import('./signed-link.js');
+    const checked = await flagStaleLinks(profiles);
+    const stale = new Set(profiles.filter((profile, i) => profile !== checked[i]).map(profile => JSON.stringify(profile)));
+    if (!stale.size) return;
+    // Something may have been saved meanwhile, so flag only rows that are unchanged.
+    const current = loadSavedProfiles().map(profile =>
+      stale.has(JSON.stringify(profile)) ? { ...profile, needsSignedCard: true } : profile);
+    if (writeSavedProfiles(current)) renderSavedProfiles();
+  }
+
   // Init
   populateCountries();
   renderSavedProfiles();
   updatePreview(false);
+  flagSavedContacts().catch(() => { /* Save and Backup check the links again. */ });
 })();
 export {};

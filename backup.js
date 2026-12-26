@@ -83,7 +83,7 @@ export function sameDetails(a, b) {
 // Compares each contact in a backup with the saved ones:
 // new      not saved here
 // same     already saved
-// link     already saved, but without the signed link in the backup
+// link     already saved, but without a signed link that matches it
 // changed  saved under the same ID with other details or another signed link
 // copy     the same details are saved under another ID
 export function planRestore(saved, contacts) {
@@ -94,7 +94,7 @@ export function planRestore(saved, contacts) {
       if (saved.some(profile => sameDetails(profile, contact))) status = 'copy';
     } else if (!sameDetails(existing, contact)) status = 'changed';
     else if (!contact.signedLink || contact.signedLink === existing.signedLink) status = 'same';
-    else status = existing.signedLink ? 'changed' : 'link';
+    else status = existing.signedLink && !existing.needsSignedCard ? 'changed' : 'link';
     return { contact, existing, status };
   });
 }

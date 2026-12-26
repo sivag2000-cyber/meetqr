@@ -1,5 +1,5 @@
 // The one check that decides whether a saved contact keeps its signed link.
-// Save, Backup and Restore all use it.
+// Save, Backup, Restore and opening the page all use it.
 //
 // Dropping a link only removes it from this browser or file. It does not revoke
 // copies already shared or printed: they still open and still verify, with the
@@ -32,4 +32,12 @@ export async function withCheckedLink(contact) {
   const { signedLink, needsSignedCard, ...rest } = contact;
   if (!(await checkSignedLink(contact)).matches) return { ...rest, needsSignedCard: true };
   return needsSignedCard === undefined ? contact : { ...rest, signedLink };
+}
+
+// Marks contacts whose link doesn't match them, and keeps the link. Used when the
+// page opens, so that opening it deletes nothing. Save and Backup drop the link.
+export function flagStaleLinks(contacts) {
+  return Promise.all(contacts.map(async contact =>
+    !contact?.signedLink || contact.needsSignedCard || (await checkSignedLink(contact)).matches
+      ? contact : { ...contact, needsSignedCard: true }));
 }
