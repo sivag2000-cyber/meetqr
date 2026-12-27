@@ -71,12 +71,7 @@ function readForm() {
 // What stops the card from being saved.
 function findProblems(s) {
   if (s.untouched) return ['This is a sample. Enter your details to save a card.'];
-  const required = visit
-    ? [['vName', 'a name'], ['vPhone', 'a mobile number']]
-    : [['iOrg', 'the organisation'], ['iName', 'a name'], ['iNo', 'a card number'], ['iPhone', 'the office phone']];
-  const missing = required.filter(([id]) => !s[id]).map(([, text]) => text);
-  const problems = [];
-  if (missing.length) problems.push(`Add ${missing.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`);
+  const problems = [Cards.missing(s)].filter(Boolean);
   if ((visit ? s.vPhone : s.iPhone) && !(visit ? s.vTel : s.iTel)) problems.push('Check the phone number. Outside India, start with the country code.');
   if (s.vEmail && !Contact.normalizeEmail(s.vEmail)) problems.push('Enter a valid email, such as name@example.com.');
   if (s.vWeb && !Contact.normalizeWebsite(s.vWeb)) problems.push('Enter a valid website, such as www.example.com.');

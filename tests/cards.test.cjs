@@ -155,3 +155,19 @@ test('a missing code is explained in its own place, without the words Scan to sa
     assert.equal([...whole.front, ...whole.back].filter(op => op.c?.hex === '#000000').length, 1, `${label}: one black code`);
   }
 });
+
+test('the reason lists the details that are missing, in the form’s order', () => {
+  const reason = details => Cards.missing({ ...details });
+  assert.equal(reason({ ...visiting, vPhone: '' }), 'Add a mobile number.');
+  assert.equal(reason({ ...visiting, vName: '' }), 'Add a name.');
+  assert.equal(reason({ ...visiting, vName: '', vPhone: '' }), 'Add a name and a mobile number.');
+  assert.equal(reason({ ...pass, iOrg: '', iNo: '', iPhone: '' }), 'Add the organisation, a card number and the office phone.');
+  assert.equal(reason({ ...pass, iOrg: '', iName: '', iNo: '', iPhone: '' }), 'Add the organisation, a name, a card number and the office phone.');
+  assert.equal(reason(visiting), '');
+  // The list follows the forms.
+  for (const [page, keys] of [['visiting-card.html', ['vName', 'vPhone']], ['id-card.html', ['iOrg', 'iName', 'iNo', 'iPhone']]]) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    const required = [...html.matchAll(/<(?:input|select)[^>]*\bid="(\w+)"[^>]*\brequired\b/g)].map(match => match[1]);
+    assert.deepEqual(required, keys, page);
+  }
+});

@@ -164,12 +164,14 @@ test('the meter follows the finished code and agrees with the visiting card', as
     await type(page, 'input-name', 'அ'.repeat(letters));
     const state = e.get('meter-state').textContent;
     if (states.at(-1) !== state) states.push(state);
+    // Red means blocked, and nothing else does.
+    assert.equal(e.get('meter').classList.contains('level-4'), e.get('btn-dl-png').disabled);
     if (e.get('btn-dl-png').disabled) continue;
     const { size } = context.MeetQR.generate(e.get('payload-preview').textContent);
-    assert.equal(state === 'Too dense for this print size', 30 / (size + 8) < 0.4, `${size} squares`);
+    assert.equal(state === 'Too small for a visiting card', 30 / (size + 8) < 0.4, `${size} squares`);
     assert.doesNotMatch(state + e.get('meter-note').textContent, /\d/);
   }
-  assert.deepEqual(states, ['Fits', 'Almost full', 'Too dense for this print size', 'Too long to make a code']);
+  assert.deepEqual(states, ['Fits', 'Almost full', 'Too small for a visiting card', 'Too long to make a code']);
 });
 
 test('the comparison code shows only for signed cards, in four groups', async () => {

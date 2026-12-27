@@ -25,7 +25,7 @@
   const NEXT_STEP = 4;
   function density(qrSize) {
     const cardFits = size => CARD_CODE_MM / (size + 8) >= MIN_SQUARE_MM;
-    if (!cardFits(qrSize)) return { level: 3, state: 'Too dense for this print size', note: 'The squares are too small for a visiting card. Shorten the details, or print the code larger.' };
+    if (!cardFits(qrSize)) return { level: 3, state: 'Too small for a visiting card', note: 'The code works, but its squares would be too small there. Shorten the details, or print the code larger.' };
     if (!cardFits(qrSize + NEXT_STEP)) return { level: 2, state: 'Almost full', note: 'This works on a visiting card, but more details could make the code too dense.' };
     return { level: 1, state: 'Fits', note: 'This code works at visiting card size.' };
   }

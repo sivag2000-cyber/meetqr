@@ -275,14 +275,12 @@
         </div>
 
         <div class="main-actions no-print">
-          <button type="button" id="btn-dl-png" class="btn btn-primary" disabled>Download PNG</button>
+          <button type="button" id="btn-dl-png" class="btn btn-primary" data-short="PNG" disabled>Download PNG</button>
           <button type="button" id="btn-save-profile" class="btn btn-secondary">Save Profile</button>
           <button type="button" id="btn-print" class="btn btn-secondary" disabled>Print Badge</button>
-        </div>
-        <div class="export-actions no-print">
-          <button type="button" id="btn-dl-svg" class="btn btn-secondary" disabled>Download SVG</button>
-          <button type="button" id="btn-dl-vcf" class="btn btn-secondary" disabled>Download .vcf</button>
-          <button type="button" id="btn-copy" class="btn btn-secondary" disabled>Copy Payload</button>
+          <button type="button" id="btn-dl-svg" class="btn btn-secondary btn-small" data-short="SVG" disabled>Download SVG</button>
+          <button type="button" id="btn-dl-vcf" class="btn btn-secondary btn-small" data-short=".vcf" disabled>Download .vcf</button>
+          <button type="button" id="btn-copy" class="btn btn-secondary btn-small" data-short="Copy" disabled>Copy Payload</button>
         </div>
 
         <button type="button" id="btn-visiting-card" class="to-card no-print" hidden>Put these details on a visiting card</button>
@@ -344,10 +342,12 @@
           <div>
             <h3>Share MeetQR</h3>
             <p>Scan to open the QR maker on another phone.</p>
-            <a href="%SITE_URL%/">%SITE_URL%</a>
-            <span id="install-action" hidden>
-              <button type="button" id="btn-install" class="btn btn-secondary">Install MeetQR</button>
-            </span>
+            <div class="share-links">
+              <a href="%SITE_URL%/">%SITE_URL%</a>
+              <span id="install-action" hidden>
+                <button type="button" id="btn-install" class="btn btn-secondary">Install MeetQR</button>
+              </span>
+            </div>
           </div>
         </div>
       </div>

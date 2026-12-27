@@ -62,6 +62,17 @@
     return names.join(', ').replace(/, (the [^,]+(?:, class or role)?)$/, ' and $1');
   }
 
+  // The details the form requires, in the form's order. What each is called there.
+  const REQUIRED = {
+    visit: [['vName', 'a name'], ['vPhone', 'a mobile number']],
+    id: [['iOrg', 'the organisation'], ['iName', 'a name'], ['iNo', 'a card number'], ['iPhone', 'the office phone']],
+  };
+  function missing(s) {
+    const names = REQUIRED[s.kind].filter(([key]) => !String(s[key] || '').trim()).map(([, name]) => name);
+    return names.length ? `Add ${names.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : '';
+  }
+  const badPhone = (s) => s.kind === 'visit' ? s.vPhone && !s.vTel && 'Check the mobile number.' : s.iPhone && !s.iTel && 'Check the office phone.';
+
   function maker(fonts, w, h, warn) {
     const ops = [];
     const measure = (t, size, wt) => fonts[wt].getAdvanceWidth(t, size);
@@ -106,7 +117,7 @@
       // Draws the code and returns true, or says why it can't and returns false.
       qr(s, x, y, size) {
         const text = CODE_FIELDS[s.kind].payload(s);
-        if (!text) { api.noQr(x, y, size, 'Add a name and a valid phone number.'); return false; }
+        if (!text) { api.noQr(x, y, size, [missing(s), badPhone(s)].filter(Boolean).join(' ')); return false; }
         let q;
         try { q = root.MeetQR.generate(text); } catch {
           const names = fieldsToShorten(s, size);
@@ -319,5 +330,5 @@
     return { gap, cols, rows, n: cols * rows, x: (210 - cols * w - (cols - 1) * gap) / 2, y: (297 - rows * h - (rows - 1) * gap) / 2 };
   }
 
-  root.MeetQRCards = { BLEED, SAFE, PALETTE, ID_KINDS, build, svg, pdf, sheet };
+  root.MeetQRCards = { BLEED, SAFE, PALETTE, ID_KINDS, missing, build, svg, pdf, sheet };
 })(typeof window !== 'undefined' ? window : globalThis);

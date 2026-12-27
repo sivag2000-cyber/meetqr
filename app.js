@@ -232,7 +232,7 @@
   function showTooLong() {
     clearPreview();
     tooLong = true;
-    showMeter({ level: 3, state: 'Too long to make a code', note: 'Shorten the details or choose another format. You can still save the contact.' });
+    showMeter({ level: 4, state: 'Too long to make a code', note: 'Shorten the details or choose another format. You can still save the contact.' });
     els.statusBadge.textContent = 'Error';
     document.getElementById('qr-placeholder').textContent =
       'These details are too long for one QR code, so there is nothing to download, copy or print. Shorten them or choose another format. You can still save the contact.';
@@ -390,7 +390,7 @@
 
   // No letter counts: one Tamil letter can take several characters and many bytes.
   function showMeter({ level, state, note }) {
-    [1, 2, 3].forEach(n => els.meter.classList[n === level ? 'add' : 'remove'](`level-${n}`));
+    [1, 2, 3, 4].forEach(n => els.meter.classList[n === level ? 'add' : 'remove'](`level-${n}`));
     document.getElementById('meter-state').textContent = state;
     document.getElementById('meter-note').textContent = note;
     els.meter.hidden = false;
