@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#fafaf9" />
-  <meta name="description" content="Create a contact QR code with MeetQR. Share an offline vCard, download a QR for your business card, or create a signed contact link. No sign-up required." />
+  <meta name="theme-color" content="#fcfaf6" />
+  <meta name="description" content="Make a free contact QR code. Enter your name and number, then download or print a code that people scan to save your contact. It works offline. No sign-up." />
   <link rel="canonical" href="%SITE_URL%/" />
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="%SITE_URL%/" />
-  <meta property="og:title" content="MeetQR — Your contact, one scan away." />
-  <meta property="og:description" content="Create a QR code for the contact details you choose to share." />
+  <meta property="og:title" content="Free contact QR code generator | MeetQR" />
+  <meta property="og:description" content="Create a QR people can scan to save your contact." />
   <meta property="og:image" content="%SITE_URL%/meetqr-share.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -30,7 +30,7 @@
         "inLanguage": "en"
       },
       {
-        "@type": "WebApplication",
+        "@type": "SoftwareApplication",
         "@id": "%SITE_URL%/#app",
         "name": "MeetQR",
         "url": "%SITE_URL%/",
@@ -38,7 +38,6 @@
         "image": "%SITE_URL%/icons/meetqr-512.png",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Any",
-        "browserRequirements": "Requires JavaScript",
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
         "featureList": [
@@ -47,36 +46,35 @@
           "Printable badge",
           "Visiting card and ID card PDFs for print shops",
           "Signed web contact cards",
-          "Contacts saved on the device, not on a server"
+          "Contacts saved in your browser"
         ]
       }
     ]
   }
   </script>
-  <title>Contact QR Code Generator for vCards and Business Cards | MeetQR</title>
+  <title>Free Contact QR Code Generator | MeetQR</title>
 </head>
 <body>
   <!-- site:header -->
   <div class="band band-tool no-print"><div class="band-in">
-    <div>
-      <h1>Free contact QR code generator</h1>
-      <p>Make a code that saves your number to someone’s phone. Print it, wear it, or put it on a visiting card.</p>
-    </div>
-    <div class="header-actions">
-      <button type="button" id="btn-sample" class="btn btn-ghost">Load Sample</button>
-      <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
-      <span id="install-action" hidden>
-        <button type="button" id="btn-install" class="btn btn-ghost">Install MeetQR</button>
-      </span>
-    </div>
+    <h1>Free contact QR code generator</h1>
+    <p class="subline">Create a QR people can scan to save your contact</p>
+    <p>Enter your name and mobile number, then download or print the code. When someone scans it, their phone offers to save your contact. The code works offline, and MeetQR does not store card details on its server.</p>
+    <noscript><p>Turn on JavaScript to make a code. It is made in your browser.</p></noscript>
   </div></div>
   <div class="app-shell" id="app-shell">
 
     <main class="main-grid">
       <!-- Left: Input Form -->
       <section class="panel form-panel no-print" aria-labelledby="form-heading">
-        <h2 id="form-heading">Contact Details</h2>
-        <p class="panel-desc" id="form-description">Create a contact QR code for a business card, event badge or meeting. You only need a name and mobile number, and most phones can save the contact offline.</p>
+        <div class="form-heading">
+          <h2 id="form-heading">Contact Details</h2>
+          <div class="header-actions">
+            <button type="button" id="btn-sample" class="btn btn-ghost">Load Sample</button>
+            <button type="button" id="btn-clear" class="btn btn-ghost">Clear</button>
+          </div>
+        </div>
+        <p class="panel-desc" id="form-description">You only need a name and mobile number.</p>
 
         <form id="contact-form" novalidate>
           <fieldset class="qr-type">
@@ -88,7 +86,7 @@
           <div id="custom-field" class="field" hidden>
             <label for="custom-url">Destination URL</label>
             <input id="custom-url" type="text" inputmode="url" autocomplete="off" spellcheck="false"
-              autocapitalize="none" placeholder="https://www.arclo.in/links"
+              autocapitalize="none" placeholder="https://www.example.com/links"
               aria-describedby="custom-url-hint err-custom-url" disabled />
             <span id="custom-url-hint" class="field-hint">Use a destination you trust. Leave usernames and passwords out of the URL.</span>
             <span id="err-custom-url" class="field-error" aria-live="polite"></span>
@@ -165,7 +163,7 @@
             </div>
             <div class="field">
               <label for="input-linkedin">LinkedIn profile link</label>
-              <input type="text" id="input-linkedin" name="linkedin" placeholder="e.g. https://www.linkedin.com/in/aarav-sharma" inputmode="url" autocapitalize="none" spellcheck="false" aria-describedby="err-linkedin" />
+              <input type="text" id="input-linkedin" name="linkedin" placeholder="e.g. https://www.linkedin.com/in/example-aarav-sharma" inputmode="url" autocapitalize="none" spellcheck="false" aria-describedby="err-linkedin" />
               <span class="field-error" id="err-linkedin"></span>
             </div>
             <div class="field" id="whatsapp-name-field">
@@ -202,9 +200,13 @@
 
           <p id="signing-note" class="panel-desc" hidden>Generate to sign. Save the profile to keep its link and code in this browser. If you change a detail on the card later, the saved link is removed and the contact needs a new signed card. Links you already shared still open with the old details. A new ID or clearing site data changes the code. Anyone using this browser profile can sign. Only the HTTPS card carries the signature, not the .vcf download.</p>
           <p id="editing-note" class="field-hint" role="status"></p>
+          <div id="meter" class="meter" hidden>
+            <div class="meter-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+            <p id="meter-state" role="status"></p>
+            <p id="meter-note" class="field-hint"></p>
+          </div>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary">Generate Unique QR Code</button>
-            <button type="button" id="btn-save-profile" class="btn btn-secondary">Save Profile</button>
           </div>
           <p class="guide-link field-hint">Share contact details with permission. <a href="/guide.html#safe-use">Safe use and reporting</a></p>
         </form>
@@ -214,18 +216,20 @@
       <!-- Right: QR Code & Meeting Badge Preview -->
       <section class="panel preview-panel" id="preview-panel" aria-labelledby="preview-heading">
         <div class="preview-header no-print">
-          <h2 id="preview-heading">Shareable Meeting QR</h2>
+          <h2 id="preview-heading">Your QR code</h2>
           <span class="badge" id="status-badge" role="status">Ready</span>
         </div>
 
         <div class="meeting-card" id="meeting-card">
+          <!-- Space kept for a logo, company name and brand colour. Nothing is built yet. -->
+          <div class="card-brand" aria-hidden="true"></div>
           <div class="card-top">
-            <span class="card-pill" id="card-uid-pill">ID: —</span>
+            <span class="card-id">QR <span id="card-uid-pill">ID: —</span></span>
             <span class="card-format" id="card-format-pill">Offline contact</span>
           </div>
 
           <div class="qr-frame" id="qr-frame">
-            <canvas id="qr-canvas" width="340" height="340" aria-label="Generated QR code"></canvas>
+            <canvas id="qr-canvas" width="400" height="400" aria-label="Generated QR code"></canvas>
             <div class="qr-placeholder" id="qr-placeholder">
               Enter a name and mobile number to see your QR code.
             </div>
@@ -237,7 +241,6 @@
             <p class="field-hint">This QR holds only your link. It never expires, but it works only while your link stays live.</p>
           </div>
           <div class="card-details">
-            <p id="badge-code" class="comparison-code" hidden></p>
             <p id="new-code-note" class="field-hint" hidden></p>
             <h3 id="card-name">Your Name</h3>
             <p id="card-role-row" class="card-role" hidden><span id="card-role"></span></p>
@@ -263,20 +266,28 @@
                 <span class="meta-val meta-link" id="card-linkedin">—</span>
               </li>
             </ul>
+            <div id="comparison" class="comparison" hidden>
+              <h4>Comparison code</h4>
+              <p id="badge-code" class="comparison-code" hidden></p>
+              <p>Compare this with a code you already have from the issuer, not with the code printed on the same card. <a class="no-print" href="/guide.html#verify">How to check it</a></p>
+            </div>
           </div>
         </div>
 
+        <div class="main-actions no-print">
+          <button type="button" id="btn-dl-png" class="btn btn-primary" disabled>Download PNG</button>
+          <button type="button" id="btn-save-profile" class="btn btn-secondary">Save Profile</button>
+          <button type="button" id="btn-print" class="btn btn-secondary" disabled>Print Badge</button>
+        </div>
         <div class="export-actions no-print">
-          <button type="button" id="btn-dl-png" class="btn btn-secondary" disabled>Download PNG</button>
           <button type="button" id="btn-dl-svg" class="btn btn-secondary" disabled>Download SVG</button>
           <button type="button" id="btn-dl-vcf" class="btn btn-secondary" disabled>Download .vcf</button>
           <button type="button" id="btn-copy" class="btn btn-secondary" disabled>Copy Payload</button>
-          <button type="button" id="btn-print" class="btn btn-ghost" disabled>Print Badge</button>
         </div>
 
         <button type="button" id="btn-visiting-card" class="to-card no-print" hidden>Put these details on a visiting card</button>
 
-        <p id="print-hint" class="field-hint no-print" hidden></p>
+        <p class="field-hint no-print">Scan a test print before you print many copies. For a large print, use the SVG.</p>
 
         <details class="payload-details no-print">
           <summary>Inspect Encoded QR Payload</summary>
@@ -334,6 +345,9 @@
             <h3>Share MeetQR</h3>
             <p>Scan to open the QR maker on another phone.</p>
             <a href="%SITE_URL%/">%SITE_URL%</a>
+            <span id="install-action" hidden>
+              <button type="button" id="btn-install" class="btn btn-secondary">Install MeetQR</button>
+            </span>
           </div>
         </div>
       </div>
@@ -342,7 +356,7 @@
           controls playsinline preload="none" aria-labelledby="promo-heading" aria-describedby="promo-caption">
           <a href="/meetqr-promo.mp4">Watch the MeetQR video</a>
         </video>
-        <figcaption id="promo-caption">34 seconds. No sign-up, no server storage.</figcaption>
+        <figcaption id="promo-caption">34 seconds. No sign-up.</figcaption>
       </figure>
     </section>
     <section class="panel questions no-print" aria-labelledby="questions-heading">
@@ -358,7 +372,7 @@
         </div>
         <div>
           <h3>Does the QR code expire?</h3>
-          <p>An offline contact code does not expire, because your details are inside the code. It keeps working without MeetQR. A web card opens a page, so it needs this site to be online.</p>
+          <p>An offline contact code does not expire. Your details are inside the code, so it works offline and without MeetQR. A web card opens a page, so it needs this site to be online.</p>
         </div>
         <div>
           <h3>Can I change my details after printing?</h3>
@@ -370,11 +384,11 @@
         </div>
         <div>
           <h3>How large should I print it?</h3>
-          <p>Print a code with your name, number and WhatsApp link at least 2.5 cm wide. Allow 3 cm if you add your job title, company and email. MeetQR shows the size for your code. See <a href="/contact-qr-types.html#size">print sizes by contact type</a>.</p>
+          <p>It depends on how much the code holds. More details make smaller squares, which are harder to scan, so keep the details short on a small card. While you type, MeetQR shows whether the code still works at visiting card size. Always scan a test print. See <a href="/contact-qr-types.html#size">how each detail changes the code</a>.</p>
         </div>
         <div>
           <h3>Where are my details stored?</h3>
-          <p>MeetQR makes the code in your browser and does not send your details to a MeetQR server. If you save a profile, it stays in this browser. Anyone who has your code can read what is in it. <a href="/privacy.html">Read about privacy</a>.</p>
+          <p>MeetQR does not store card details on its server. The code is made in your browser. If you save a profile, it stays in this browser. Anyone who has your code can read what is in it. <a href="/privacy.html">Read about privacy</a>.</p>
         </div>
       </div>
     </section>

@@ -87,7 +87,7 @@ MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs
 
 `contact.js` validates contacts and builds every contact format, and `qr.js` generates the codes. Neither needs a browser page (only `renderToCanvas` takes a canvas), so other channels can use the same logic. `contact.js` expects `libphonenumber-js` on `globalThis.libphonenumber`; see `tests/engine.test.cjs`.
 
-The PNG export is at least 1,200 pixels wide. The suggested minimum print width keeps each QR square at 0.4 mm or more, and the whole code at 2 cm or more.
+The PNG export is at least 1,200 pixels wide. The meter on the home page (`density` in `capacity.js`) judges the finished code, never a letter count: it says Fits, Almost full or Too dense for this print size, taking the 30 mm code on a visiting card as the print size and 0.4 mm as the smallest square. The site publishes no minimum print size, because none has been backed by a print test.
 
 ## Visiting cards and ID cards
 

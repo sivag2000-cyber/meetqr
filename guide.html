@@ -28,7 +28,7 @@
         "image": "%SITE_URL%/meetqr-share.png",
         "inLanguage": "en",
         "datePublished": "2026-12-06",
-        "dateModified": "2026-12-25",
+        "dateModified": "2026-12-27",
         "isPartOf": { "@id": "%SITE_URL%/#website" }
       },
       {
@@ -59,13 +59,21 @@
         <ol>
           <li>Open the <a href="/">contact QR maker</a> and keep <strong>Contact</strong> selected.</li>
           <li>Enter your name and mobile number. Add your job title, company, email, website or LinkedIn profile if you want to share them, then check the preview.</li>
-          <li>Download the PNG or SVG and follow the print size shown below the buttons. Adding more details makes the code denser, so it needs more space. See <a href="/contact-qr-types.html#size">how much each detail adds</a>. Scan a test print and check the contact before sharing it.</li>
+          <li>Download the PNG or SVG and check that MeetQR says it fits. Adding more details makes the code denser and harder to scan at a small size. See <a href="/contact-qr-types.html#size">how much each detail adds</a>. Scan a test print and check the contact before sharing it.</li>
         </ol>
         <p>To get the whole card and not only the code, use the <a href="/visiting-card.html">visiting card maker</a> or the <a href="/id-card.html">ID card maker</a>. Both give you a PDF for a print shop.</p>
       </section>
       <section aria-labelledby="offline">
         <h2 id="offline">Can someone save my contact without internet access?</h2>
         <p>Yes. A vCard QR contains the contact details themselves. A compatible phone camera or scanner can read the code offline and offer to save the contact. A signed HTTPS card needs internet access to open the verification page. <a href="/contact-qr-types.html">Compare the contact QR types</a>.</p>
+        <h3>What happened when we tested it</h3>
+        <p>On 26 December 2026 we scanned MeetQR offline contact codes with a Samsung Galaxy A34:</p>
+        <ul>
+          <li>In airplane mode, from a card PDF on a screen: the contact saved.</li>
+          <li>From a card printed on paper: the contact saved.</li>
+          <li>With a name in Tamil: the name came through.</li>
+        </ul>
+        <p>We have not tested an iPhone yet. Other phones can behave differently, so scan your own code before you share it.</p>
       </section>
       <section aria-labelledby="privacy">
         <h2 id="privacy">Who can see my contact details?</h2>
@@ -74,7 +82,8 @@
       </section>
       <section aria-labelledby="verify">
         <h2 id="verify">How do I verify a signed contact card?</h2>
-        <p>Open the card and look for <strong>Signature valid</strong>. Compare the entire grouped code with the sender in person or call a number you already know. A valid signature shows that the signed details match the signing key. Anyone can create their own key and claim a name.</p>
+        <p>Open the card and look for <strong>Signature valid</strong>. Then compare the whole comparison code, group by group, with one you already have from the issuer. You can also read it aloud on a call to a number you already know. Do not compare it with the code printed on the same card, because a copied card carries its own code.</p>
+        <p>A valid signature shows that the signed details match the signing key. Anyone can create their own key and claim a name, so neither the code nor a logo proves that the holder is the person named. The comparison code is not the QR ID, which only labels a saved contact.</p>
         <p>The WhatsApp shortcut uses the number supplied on the card. Use a previously trusted channel before sending money or sharing sensitive information.</p>
       </section>
       <section aria-labelledby="safe-use">

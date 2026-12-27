@@ -17,5 +17,18 @@
       ? 'Too long to make a vCard code. MECARD still fits.' : 'Too long to make a code';
   }
 
-  global.MeetQRCapacity = { MAX_BYTES, fits, lengthProblem };
+  // The print size is the code on a MeetQR visiting card, the smallest one the
+  // site prints. cards.js refuses squares under 0.4 mm. qrSize is the number of
+  // squares along one side, and the white border adds four on each side.
+  const CARD_CODE_MM = 30;
+  const MIN_SQUARE_MM = 0.4;
+  const NEXT_STEP = 4;
+  function density(qrSize) {
+    const cardFits = size => CARD_CODE_MM / (size + 8) >= MIN_SQUARE_MM;
+    if (!cardFits(qrSize)) return { level: 3, state: 'Too dense for this print size', note: 'The squares are too small for a visiting card. Shorten the details, or print the code larger.' };
+    if (!cardFits(qrSize + NEXT_STEP)) return { level: 2, state: 'Almost full', note: 'This works on a visiting card, but more details could make the code too dense.' };
+    return { level: 1, state: 'Fits', note: 'This code works at visiting card size.' };
+  }
+
+  global.MeetQRCapacity = { MAX_BYTES, fits, lengthProblem, density };
 })(typeof window !== 'undefined' ? window : globalThis);

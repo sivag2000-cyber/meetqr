@@ -91,3 +91,39 @@ test('an edited signed card hides the old code until it is signed again', async 
   assert.equal(e.get('badge-code').hidden, true);
   assert.match(e.get('qr-placeholder').textContent, /to sign this card/);
 });
+
+test('the meter follows the finished code and agrees with the visiting card', async () => {
+  const page = openPage('index.html');
+  const { elements: e, context } = page;
+  assert.equal(e.get('meter').hidden, true);
+  await type(page, 'input-name', 'Asha Example');
+  await type(page, 'input-mobile', '98765 43210');
+  assert.equal(e.get('meter-state').textContent, 'Fits');
+  await type(page, 'input-name', 'அ'.repeat(12));
+  assert.equal(e.get('meter-state').textContent, 'Fits');
+  const states = [];
+  for (let letters = 1; letters <= 400; letters++) {
+    await type(page, 'input-name', 'அ'.repeat(letters));
+    const state = e.get('meter-state').textContent;
+    if (states.at(-1) !== state) states.push(state);
+    if (e.get('btn-dl-png').disabled) continue;
+    const { size } = context.MeetQR.generate(e.get('payload-preview').textContent);
+    assert.equal(state === 'Too dense for this print size', 30 / (size + 8) < 0.4, `${size} squares`);
+    assert.doesNotMatch(state + e.get('meter-note').textContent, /\d/);
+  }
+  assert.deepEqual(states, ['Fits', 'Almost full', 'Too dense for this print size', 'Too long to make a code']);
+});
+
+test('the comparison code shows only for signed cards, in four groups', async () => {
+  const page = openPage('index.html');
+  const { elements: e } = page;
+  await e.get('btn-sample').click();
+  assert.equal(e.get('comparison').hidden, true);
+  await choose(page, 'signed');
+  await e.get('contact-form').dispatch('submit');
+  await until(() => e.get('status-badge').textContent === 'QR Ready');
+  assert.equal(e.get('comparison').hidden, false);
+  assert.match(e.get('badge-code').textContent, /^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$/);
+  await choose(page, 'vcard');
+  assert.equal(e.get('comparison').hidden, true);
+});
