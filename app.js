@@ -79,6 +79,8 @@
   };
 
   let currentPayload = '';
+  // The details are fine, but the chosen format can't hold them. They can be saved.
+  let tooLong = false;
   let previewRevision = 0;
   let currentVCard = '';
   // The signed card on screen: { uid, link }. It stays after a save.
@@ -225,6 +227,15 @@
     els.btnVisitingCard.hidden = !enabled || !currentVCard;
   }
 
+  // Hides the previous code, so it can't pass for these details.
+  function showTooLong() {
+    clearPreview();
+    tooLong = true;
+    els.statusBadge.textContent = 'Too long';
+    document.getElementById('qr-placeholder').textContent =
+      'These details are too long for one QR code, so there is nothing to download, copy or print. Shorten them or choose another format. You can still save the contact.';
+  }
+
   function clearPreview() {
     els.qrFrame.classList.remove('has-qr');
     els.statusBadge.textContent = 'Incomplete';
@@ -310,6 +321,7 @@
 
   function updatePreview(showErrors, generate = false) {
     const revision = ++previewRevision;
+    tooLong = false;
     const format = currentFormat();
     const signed = format === 'signed';
     const code = document.getElementById('badge-code');
@@ -463,13 +475,23 @@
       }
     } catch {
       if (revision !== previewRevision) return;
+      // signing.js refuses very long details. A signed card holds all of these and
+      // more, so when they don't fit alone, length is the reason.
+      if (!window.MeetQRCapacity.fits(Object.keys(window.MeetQRContact.DETAILS).map(key => typeof data[key] === 'string' ? data[key] : '').join(''))) {
+        showTooLong();
+        return;
+      }
       els.statusBadge.textContent = 'Signing failed';
       document.getElementById('qr-placeholder').textContent =
-        'Couldn’t sign this card. Check browser storage and HTTPS, shorten long fields or choose offline vCard.';
+        'Couldn’t sign this card. Check browser storage and HTTPS, or choose the offline contact.';
     }
   }
 
   function renderPreview(vcard, payload, signed = false) {
+    if (!window.MeetQRCapacity.fits(payload)) {
+      showTooLong();
+      return false;
+    }
     currentVCard = vcard;
     currentPayload = payload;
 
@@ -490,7 +512,7 @@
     } catch (err) {
       currentPayload = '';
       currentVCard = '';
-      document.getElementById('qr-placeholder').textContent = 'Couldn’t generate this QR. Shorten the details or choose another format.';
+      document.getElementById('qr-placeholder').textContent = 'Couldn’t make this QR code. Reload the page and try again.';
       els.qrFrame.classList.remove('has-qr');
       els.statusBadge.textContent = 'Error';
       els.statusBadge.classList.remove('active');
@@ -971,10 +993,13 @@
     if (!writeSavedProfiles(profiles)) return;
     closeContact();
     renderSavedProfiles();
-    showToast(signedLink && !contact.signedLink
+    showToast((signedLink && !contact.signedLink
       ? `Updated ${data.name}. The old signed link was removed because it holds other details. Copies already shared still open.`
       : second ? `Saved a second card for ${data.name}. Both are marked as possible duplicates.`
-        : `${updating ? 'Updated' : 'Saved'} ${data.name} in this browser`);
+        : `${updating ? 'Updated' : 'Saved'} ${data.name} in this browser${tooLong ? '.' : ''}`) +
+      (!tooLong ? '' : window.MeetQRCapacity.lengthProblem(contact)
+        ? ' The details are too long to make this code, so the contact is marked in the list.'
+        : ' The details are too long for this format, but an offline contact code still fits.'));
   }
   els.btnSaveProfile.addEventListener('click', () => saveContact());
   els.btnSamePersonCancel.addEventListener('click', () => els.samePersonDialog.close());

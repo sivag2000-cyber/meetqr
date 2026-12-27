@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SavedContacts, type SavedProfile } from '../src/contacts-table';
 import '../contact.js';
+import '../capacity.js';
 
 afterEach(cleanup);
 const profile = (name: string, uid: string, mobile = '+919876543210'): SavedProfile => ({
@@ -67,4 +68,21 @@ it('marks contacts that share a name and number, and only those', () => {
   render(<SavedContacts profiles={rows} onLoad={vi.fn()} onDelete={vi.fn()} />);
   const marked = screen.getAllByRole('row').slice(1).map(row => row.textContent!.includes('Possible duplicate'));
   expect(marked).toEqual([true, true, false, false]);
+});
+
+it('marks the two failures separately, and nothing else', () => {
+  const long = 'அ'.repeat(400);
+  render(<SavedContacts profiles={[
+    profile('Fits', 'MEET-FITS-0001'),
+    { ...profile(long, 'MEET-LONG-0002'), mobile: '+919876543211' },
+    { ...profile('Stale', 'MEET-STAL-0003'), mobile: '+919876543212', needsSignedCard: true },
+    { ...profile('அ'.repeat(90), 'MEET-MECA-0004'), mobile: '+919876543213', whatsapp: '' },
+  ]} onLoad={vi.fn()} onDelete={vi.fn()} />);
+  const [fits, tooLong, stale, mecard] = screen.getAllByRole('row').slice(1).map(row => row.textContent);
+  expect(fits).not.toMatch(/Too long|Needs a new signed card/);
+  expect(tooLong).toContain('Too long to make a code');
+  expect(tooLong).not.toContain('Needs a new signed card');
+  expect(stale).toContain('Needs a new signed card');
+  expect(stale).not.toContain('Too long');
+  expect(mecard).toContain('Too long to make a vCard code. MECARD still fits.');
 });

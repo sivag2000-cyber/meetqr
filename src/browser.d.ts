@@ -9,6 +9,7 @@ declare global {
       normalizeLinkedIn: (value: unknown) => string;
       findDuplicates: (profiles: SavedProfile[]) => Set<string>;
     };
+    MeetQRCapacity: { lengthProblem: (profile: SavedProfile) => string };
     MeetQRProfiles: {
       render: (container: HTMLElement, profiles: SavedProfile[], actions: {
         onLoad: (profile: SavedProfile) => void;
