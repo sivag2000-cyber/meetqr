@@ -394,6 +394,8 @@
     document.getElementById('meter-state').textContent = state;
     document.getElementById('meter-note').textContent = note;
     els.meter.hidden = false;
+    els.btnVisitingCard.textContent = level === 3
+      ? 'Put it on a card with a bigger code' : 'Put these details on a visiting card';
   }
 
   // Ends editing of a saved contact. The details and the card stay on screen,
