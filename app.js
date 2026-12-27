@@ -388,13 +388,19 @@
     els.printHint.hidden = false;
   }
 
+  // Whether the visiting card button opens the Big QR code layout.
+  let bigCode = false;
+
   // No letter counts: one Tamil letter can take several characters and many bytes.
   function showMeter({ level, state, note }) {
     [1, 2, 3, 4].forEach(n => els.meter.classList[n === level ? 'add' : 'remove'](`level-${n}`));
     document.getElementById('meter-state').textContent = state;
     document.getElementById('meter-note').textContent = note;
     els.meter.hidden = false;
-    els.btnVisitingCard.textContent = level === 3
+    // Promise a bigger code only when the card's own code prints well at that size.
+    bigCode = level === 3 && Boolean(currentVCard) &&
+      window.MeetQRCapacity.fitsBigCode(validateForm(false, currentFormat()).data);
+    els.btnVisitingCard.textContent = bigCode
       ? 'Put it on a card with a bigger code' : 'Put these details on a visiting card';
   }
 
@@ -883,7 +889,7 @@
   els.btnVisitingCard.addEventListener('click', () => {
     const { data } = validateForm(false, currentFormat());
     try {
-      sessionStorage.setItem('meetqr_card_details', JSON.stringify(data));
+      sessionStorage.setItem('meetqr_card_details', JSON.stringify(bigCode ? { ...data, layout: 'code' } : data));
     } catch { /* The card page opens empty instead. */ }
     window.location.href = '/visiting-card.html';
   });

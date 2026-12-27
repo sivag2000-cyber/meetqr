@@ -4,6 +4,7 @@ import * as phone from 'libphonenumber-js/min';
 import opentype from 'opentype.js';
 import './contact.js';
 import './qr.js';
+import './capacity.js';
 import './cards.js';
 // Inlined because the site's security policy allows no network requests.
 import regular from './fonts/figtree-400.ttf?inline';
@@ -233,8 +234,12 @@ if (visit) {
     if (sent) {
       details = { vName: sent.name, vRole: sent.title, vOrg: sent.company, vPhone: sent.mobile, vEmail: sent.email, vWeb: sent.website };
       details.vPhone = phone.parsePhoneNumberFromString(sent.mobile)?.formatInternational() || sent.mobile;
-      details.vWeb = (sent.website || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+      details.vWeb = window.MeetQRCapacity.cardWebsite(sent.website);
       $('vWa').checked = sent.whatsappLink !== false;
+      if (sent.layout === 'code') {
+        look.style = 'code';
+        $('style-code').checked = true;
+      }
     }
   } catch { /* Start empty. */ }
 }

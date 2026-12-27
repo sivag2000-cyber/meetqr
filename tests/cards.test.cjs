@@ -24,7 +24,7 @@ let fonts;
 
 test.before(async () => {
   globalThis.libphonenumber = require('libphonenumber-js/min');
-  for (const file of ['contact.js', 'qr.js', 'cards.js']) await import(`../${file}`);
+  for (const file of ['contact.js', 'qr.js', 'capacity.js', 'cards.js']) await import(`../${file}`);
   Cards = globalThis.MeetQRCards;
   fonts = Object.fromEntries([400, 600, 800].map(weight =>
     [weight, opentype.parse(new Uint8Array(fs.readFileSync(path.join(root, `fonts/figtree-${weight}.ttf`))).buffer)]));
@@ -129,6 +129,26 @@ test('a card whose code is too dense names the fields, and shortening them is en
   }
   const one = Cards.build({ ...all[0], vWeb: longVisit.vWeb }, fonts).warnings.find(text => /too dense/.test(text));
   assert.match(one, /Shorten the website\./);
+});
+
+test('a bigger code is promised only when the Big QR code layout prints without a warning', () => {
+  const { fitsBigCode, cardWebsite } = globalThis.MeetQRCapacity;
+  const { normalizeWebsite } = globalThis.MeetQRContact;
+  const contact = { name: 'Aarav Sharma', mobile: '+919876543210', whatsappLink: true, company: '', title: '', email: '', website: '' };
+  const seen = new Set();
+  for (const [key, make] of [
+    ['company', n => 'a'.repeat(n)], ['name', n => 'அ'.repeat(n)],
+    ['website', n => normalizeWebsite(`http://www.example.com/${'a'.repeat(n)}/`)],
+  ]) for (let n = 1; n <= 640; n++) {
+    const data = { ...contact, [key]: make(n) };
+    const vWeb = cardWebsite(data.website);
+    const card = Cards.build({ kind: 'visit', color: 'green', vStyle: 'code', vName: data.name, vOrg: data.company, vRole: '',
+      vLine: '', vPhone: data.mobile, vTel: data.mobile, vEmail: '', vWeb, vAddr: '', vWa: true }, fonts);
+    const clear = !/too dense|too much text/.test(card.warnings.join(' '));
+    assert.equal(fitsBigCode(data), clear, `${key}, ${n} letters`);
+    seen.add(clear);
+  }
+  assert.equal(seen.size, 2);
 });
 
 test('a missing code is explained in its own place, without the words Scan to save', () => {

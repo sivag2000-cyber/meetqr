@@ -34,6 +34,8 @@ it('offers a bigger code only while the meter says the code is too small for a v
     [150, 'Too small for a visiting card', 'Put it on a card with a bigger code'],
     [80, 'Almost full', usual],
     [150, 'Too small for a visiting card', 'Put it on a card with a bigger code'],
+    // So dense that even the Big QR code layout can't print it: no promise.
+    [260, 'Too small for a visiting card', usual],
     [700, 'Too long to make a code', usual],
     [4, 'Fits', usual],
   ] as const) {
@@ -44,4 +46,30 @@ it('offers a bigger code only while the meter says the code is too small for a v
     expect(button.hidden).toBe(state === 'Too long to make a code');
     expect(button.disabled).toBe(false);
   }
+  // Follows the button to the card page, as a browser would.
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const open = async (letters: number) => {
+    type('input-name', 'A'.repeat(letters));
+    button.click();
+    const home = [...document.body.childNodes];
+    const card = new DOMParser().parseFromString(readFileSync('visiting-card.html', 'utf8'), 'text/html');
+    card.querySelectorAll('script').forEach(script => script.remove());
+    document.body.innerHTML = card.body.innerHTML;
+    document.body.dataset.card = 'visit';
+    vi.resetModules();
+    // @ts-expect-error print.js is a plain script that sets up the page.
+    await import('../print.js');
+    const layout = document.querySelector<HTMLInputElement>('input[name=style]:checked')!.id;
+    const problems = at('problems').textContent;
+    document.body.replaceChildren(...home);
+    return { layout, problems };
+  };
+  const big = await open(150);
+  expect(big.layout).toBe('style-code');
+  expect(big.problems).not.toMatch(/too dense|too much text/);
+  const tooDense = await open(260);
+  expect(tooDense.layout).toBe('style-bold');
+  expect(tooDense.problems).toMatch(/too dense/);
+  expect(tooDense.problems).not.toMatch(/Big QR code/);
+  expect((await open(4)).layout).toBe('style-bold');
 });
