@@ -25,6 +25,7 @@ LinkedIn links must use HTTPS and belong to `linkedin.com` or one of its subdoma
 ## Optional signed HTTPS cards
 
 Select Signed HTTPS and click Generate. Edits invalidate the preview until you generate again.
+In every format, Save, download, copy and print are off unless the code on screen holds the current details.
 Save the profile to reuse its ID and signing key in this browser and on this origin.
 Unsigned HTTPS links still open with an unsigned label. Offline vCard and downloaded
 contact files carry no signature. Signed links open on the generating site, so use

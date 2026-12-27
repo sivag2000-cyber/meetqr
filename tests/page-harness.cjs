@@ -18,7 +18,7 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
       id, value: '', textContent: '', hidden: false, disabled: false, children: [],
       events: {}, href: '', download: '',
       set innerHTML(value) { this.children = []; },
-      classList: { add: c => classes.add(c), remove: c => classes.delete(c) },
+      classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
       appendChild(child) { this.children.push(child); },
       removeChild(child) { this.children = this.children.filter(c => c !== child); },
       addEventListener(event, fn) { (this.events[event] ??= []).push(fn); },

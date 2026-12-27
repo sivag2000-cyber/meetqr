@@ -146,8 +146,9 @@
           <p id="signing-note" class="panel-desc" hidden>Generate to sign. Save the profile to reuse its code in this browser. A new ID or clearing site data changes the code. Anyone using this browser profile can sign. Only the HTTPS card carries the signature, not the .vcf download.</p>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary">Generate Unique QR Code</button>
-            <button type="button" id="btn-save-profile" class="btn btn-secondary">Save Profile</button>
+            <button type="button" id="btn-save-profile" class="btn btn-secondary" disabled>Save Profile</button>
           </div>
+          <p id="blocked-reason" class="field-hint" role="status"></p>
           <p class="guide-link field-hint">Share contact details with permission. <a href="/guide.html#safe-use">Safe use and reporting</a></p>
         </form>
 
@@ -169,7 +170,7 @@
           <div class="qr-frame" id="qr-frame">
             <canvas id="qr-canvas" width="340" height="340" aria-label="Generated QR code"></canvas>
             <div class="qr-placeholder" id="qr-placeholder">
-              Fill in the 4 fields to generate your unique QR code
+              Fill in the 4 fields to generate your unique QR code.
             </div>
           </div>
 

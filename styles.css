@@ -119,7 +119,7 @@ body {
   margin: 0;
   min-width: 0;
 }
-.link-mode :is(#form-description, #saved-section, .card-top, .card-details),
+.link-mode :is(#form-description, #blocked-reason, #saved-section, .card-top, .card-details),
 .link-mode .ui-button-host:has(:is(#btn-save-profile, #btn-dl-vcf)) {
   display: none;
 }

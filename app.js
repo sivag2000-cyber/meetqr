@@ -43,6 +43,8 @@
     errLinkedin: document.getElementById('err-linkedin'),
   };
 
+  const TOO_LONG = 'These details don’t fit in one QR code. Shorten them or choose another format.';
+
   let currentPayload = '';
   let previewRevision = 0;
   let currentVCard = '';
@@ -254,8 +256,17 @@
     };
   }
 
+  // Save, download, copy and print work only while the code on screen carries
+  // the details in the form. reason says why there is no such code.
+  function showBlockedReason(reason) {
+    document.getElementById('qr-placeholder').textContent = reason;
+    document.getElementById('blocked-reason').textContent =
+      `${reason} Save, download, copy and print stay off until then.`;
+  }
+
   function setExportEnabled(enabled) {
-    [els.btnDlPng, els.btnDlSvg, els.btnDlVcf, els.btnCopy, els.btnPrint].forEach(button => {
+    if (enabled) document.getElementById('blocked-reason').textContent = '';
+    [els.btnSaveProfile, els.btnDlPng, els.btnDlSvg, els.btnDlVcf, els.btnCopy, els.btnPrint].forEach(button => {
       const disabled = !enabled || (button === els.btnDlVcf && !currentVCard);
       if (window.MeetQRButtons) window.MeetQRButtons.setDisabled(button, disabled);
       else button.disabled = disabled;
@@ -318,11 +329,11 @@
     destination.textContent = '';
     if (!parsed) {
       clearPreview();
-      document.getElementById('qr-placeholder').textContent = 'Enter your HTTPS link to see its QR code.';
+      showBlockedReason('Enter your HTTPS link to see its QR code.');
       return false;
     }
     if (!renderPreview('', url)) {
-      document.getElementById('qr-placeholder').textContent = 'This address is too long for a QR. Try a shorter link.';
+      showBlockedReason('This address is too long for a QR. Try a shorter link.');
       return false;
     }
     destination.textContent = url;
@@ -342,8 +353,7 @@
     setLinkMode(format === 'custom');
     if (linkMode) return updateLinkPreview(showErrors);
     const { valid, data } = validateForm(showErrors);
-    const placeholder = document.getElementById('qr-placeholder');
-    placeholder.textContent = 'Fill in the 4 fields to generate your unique QR code';
+    showBlockedReason('Fill in the 4 fields to generate your unique QR code.');
     const formatLabels = {
       https: 'Unsigned HTTPS',
       signed: 'Signed HTTPS',
@@ -365,7 +375,8 @@
       clearPreview();
       if (valid) {
         els.statusBadge.textContent = generate ? 'Signing…' : 'Ready to sign';
-        placeholder.textContent = generate ? 'Signing in this browser…' : 'Select Generate Unique QR Code to sign this card.';
+        showBlockedReason(generate ? 'Signing in this browser…'
+          : 'These details aren’t signed yet. Select Generate Unique QR Code to sign them.');
         if (generate) signPreview(data, revision);
       }
       return false;
@@ -388,9 +399,16 @@
       }
     } catch {
       if (revision !== previewRevision) return;
+      // A signed card holds more than these fields, so if they don't fit, it can't.
+      try {
+        window.MeetQR.generate(data.name + data.whatsapp + data.linkedin);
+      } catch {
+        els.statusBadge.textContent = 'Too long';
+        showBlockedReason(TOO_LONG);
+        return;
+      }
       els.statusBadge.textContent = 'Signing failed';
-      document.getElementById('qr-placeholder').textContent =
-        'Couldn’t sign this card. Check browser storage and HTTPS, shorten long fields or choose offline vCard.';
+      showBlockedReason('Couldn’t sign this card. Check browser storage and HTTPS, or choose offline vCard.');
     }
   }
 
@@ -414,9 +432,9 @@
     } catch (err) {
       currentPayload = '';
       currentVCard = '';
-      document.getElementById('qr-placeholder').textContent = 'Couldn’t generate this QR. Shorten the details or choose another format.';
+      showBlockedReason(TOO_LONG);
       els.qrFrame.classList.remove('has-qr');
-      els.statusBadge.textContent = 'Error';
+      els.statusBadge.textContent = 'Too long';
       els.statusBadge.classList.remove('active');
       els.payloadPreview.textContent = err.message;
       setExportEnabled(false);
@@ -597,7 +615,7 @@
   });
 
   els.btnSaveProfile.addEventListener('click', () => {
-    if (linkMode) return;
+    if (linkMode || !currentPayload) return;
     const { valid, data } = validateForm(true);
     if (!valid) return;
     const profiles = loadSavedProfiles().filter((p) => p.uid !== data.uid);
