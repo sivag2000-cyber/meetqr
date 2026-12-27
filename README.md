@@ -87,7 +87,7 @@ MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs
 
 `contact.js` validates contacts and builds every contact format, and `qr.js` generates the codes. Neither needs a browser page (only `renderToCanvas` takes a canvas), so other channels can use the same logic. `contact.js` expects `libphonenumber-js` on `globalThis.libphonenumber`; see `tests/engine.test.cjs`.
 
-The PNG export is at least 1,200 pixels wide. The meter on the home page (`density` in `capacity.js`) judges the finished code, never a letter count: it says Fits, Almost full or Too dense for this print size, taking the 30 mm code on a visiting card as the print size and 0.4 mm as the smallest square. The site publishes no minimum print size, because none has been backed by a print test.
+The PNG export is at least 1,200 pixels wide. The meter on the home page (`density` in `capacity.js`) judges the finished code, never a letter count: it says Fits, Almost full or Too dense for this print size, taking the 30 mm code on a visiting card as the print size and 0.4 mm as the smallest square. The hint under the buttons works out a minimum print width for the code on screen, at 0.4 mm a square and 2 cm or more overall. No page states a fixed size, because none has been backed by a print test.
 
 ## Visiting cards and ID cards
 
@@ -95,7 +95,7 @@ The PNG export is at least 1,200 pixels wide. The meter on the home page (`densi
 
 - Each card is one list of shapes in millimetres. The preview (SVG) and the PDF both draw from it, so they match.
 - Sizes: visiting card 89 × 51 mm, ID card 54 × 86 mm, each with 3 mm bleed. Colours are CMYK, text is outlined, and QR codes are 100% black. Logos and photos stay RGB.
-- QR squares must be at least 0.4 mm wide, or the page refuses to save.
+- QR squares must be at least 0.4 mm wide, or the page refuses to save and names the fields to shorten. A code that can't be made is explained in its own place on the card.
 - An ID card's QR code carries the office number, not the holder's own. Layouts must not resemble government IDs.
 - Outlined text uses the Figtree files in `fonts/`, which cover English letters only. Other scripts need a shaping engine such as HarfBuzz.
 - The fonts are inlined in the script because the security policy blocks network requests.

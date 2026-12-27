@@ -50,6 +50,7 @@ for (const format of ['vcard', 'mecard', 'https', 'text', 'json']) {
     assert.equal(e.get('btn-dl-png').disabled, false);
     await type(page, 'input-name', LONG_NAME);
     await assertNoCode(page);
+    assert.equal(e.get('status-badge').textContent, 'Error');
     assert.match(e.get('qr-placeholder').textContent, /too long for one QR code/);
     assert.notEqual(e.get('btn-save-profile').disabled, true);
     await e.get('btn-save-profile').click();
@@ -63,6 +64,63 @@ for (const format of ['vcard', 'mecard', 'https', 'text', 'json']) {
   });
 }
 
+test('666 bytes make a code; at 667 it is gone and every export is off', async () => {
+  const page = openPage('index.html');
+  const { elements: e } = page;
+  await type(page, 'input-mobile', '98765 43210');
+  await choose(page, 'text');
+  await type(page, 'input-name', 'A');
+  const room = 666 - new TextEncoder().encode(e.get('payload-preview').textContent).length;
+  await type(page, 'input-name', 'A'.repeat(1 + room));
+  assert.equal(new TextEncoder().encode(e.get('payload-preview').textContent).length, 666);
+  assert.equal(e.get('status-badge').textContent, 'QR Ready');
+  for (const id of EXPORTS) assert.equal(e.get(id).disabled, false, id);
+  await type(page, 'input-name', 'A'.repeat(2 + room));
+  assert.equal(e.get('status-badge').textContent, 'Error');
+  await assertNoCode(page);
+});
+
+test('an over-limit contact is still there and still marked after a reload', async () => {
+  const page = openPage('index.html');
+  await type(page, 'input-mobile', '98765 43210');
+  await type(page, 'input-name', LONG_NAME);
+  await page.elements.get('btn-save-profile').click();
+  const again = openPage('index.html', '', rows(page));
+  const [row] = rows(again);
+  assert.equal(row.name, LONG_NAME);
+  assert.equal(again.context.MeetQRCapacity.lengthProblem(row), 'Too long to make a code');
+  assert.equal(row.needsSignedCard, undefined);
+});
+
+test('a signed contact edited after signing is marked after a reload, with its own marker', async () => {
+  const page = openPage('index.html');
+  const { elements: e } = page;
+  await type(page, 'input-mobile', '98765 43210');
+  await type(page, 'input-name', 'Asha Example');
+  await choose(page, 'signed');
+  await e.get('contact-form').dispatch('submit');
+  await until(() => e.get('status-badge').textContent === 'QR Ready');
+  await e.get('btn-save-profile').click();
+  assert.ok(rows(page)[0].signedLink);
+  await e.get('saved-list').children[0].children[1].children[0].click();
+  await type(page, 'input-mobile', '91234 56789');
+  await e.get('btn-save-profile').click();
+  const again = openPage('index.html', '', rows(page));
+  const [row] = rows(again);
+  assert.equal(row.mobile, '+919123456789');
+  assert.equal(row.needsSignedCard, true);
+  assert.equal(row.signedLink, undefined);
+  assert.equal(again.context.MeetQRCapacity.lengthProblem(row), '');
+});
+
+test('the downloaded SVG is pure black on white', async () => {
+  const page = openPage('index.html');
+  await page.elements.get('btn-sample').click();
+  await page.elements.get('btn-dl-svg').click();
+  const svg = await page.downloads[0].blob.text();
+  assert.deepEqual([...new Set(svg.match(/#[0-9a-f]{3,8}\b/gi).map(color => color.toLowerCase()))].sort(), ['#000000', '#ffffff']);
+});
+
 for (const length of [100, 1500]) {
   test(`a signed card that is too long says so (${length} letters)`, async () => {
     const page = openPage('index.html');
@@ -72,7 +130,7 @@ for (const length of [100, 1500]) {
     await type(page, 'input-name', 'அ'.repeat(length));
     await e.get('contact-form').dispatch('submit');
     await until(() => e.get('status-badge').textContent !== 'Signing…');
-    assert.equal(e.get('status-badge').textContent, 'Too long');
+    assert.equal(e.get('status-badge').textContent, 'Error');
     await assertNoCode(page);
     await e.get('btn-save-profile').click();
     assert.equal(rows(page).length, 1);

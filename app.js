@@ -33,6 +33,7 @@
     savedSection: document.getElementById('saved-section'),
     savedList: document.getElementById('saved-list'),
     previewPanel: document.getElementById('preview-panel'),
+    printHint: document.getElementById('print-hint'),
     meter: document.getElementById('meter'),
     qrFrame: document.getElementById('qr-frame'),
     qrCanvas: document.getElementById('qr-canvas'),
@@ -232,7 +233,7 @@
     clearPreview();
     tooLong = true;
     showMeter({ level: 3, state: 'Too long to make a code', note: 'Shorten the details or choose another format. You can still save the contact.' });
-    els.statusBadge.textContent = 'Too long';
+    els.statusBadge.textContent = 'Error';
     document.getElementById('qr-placeholder').textContent =
       'These details are too long for one QR code, so there is nothing to download, copy or print. Shorten them or choose another format. You can still save the contact.';
   }
@@ -242,7 +243,7 @@
     els.statusBadge.textContent = 'Incomplete';
     els.statusBadge.classList.remove('active');
     els.payloadPreview.textContent = '—';
-    els.meter.hidden = true;
+    els.meter.hidden = els.printHint.hidden = true;
     currentPayload = '';
     currentVCard = '';
     setExportEnabled(false);
@@ -374,6 +375,17 @@
     if (!window.matchMedia('(max-width: 860px)').matches) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     els.previewPanel.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  // Worked out for this code: each square at 0.4 mm or more, and the whole code
+  // at 2 cm or more. No page states a fixed size.
+  function showPrintHint(qrSize) {
+    const modules = qrSize + QR_MARGIN * 2;
+    const minCm = Math.max(2, Math.ceil(modules * 0.04 * 2) / 2);
+    const pixels = Math.ceil(PNG_MIN_SIZE / modules) * modules;
+    const maxCm = Math.floor(pixels / 300 * 2.54);
+    els.printHint.textContent = `Print this code at least ${minCm} cm wide, and scan a test print first. The PNG stays sharp up to ${maxCm} cm; use the SVG for anything larger.`;
+    els.printHint.hidden = false;
   }
 
   // No letter counts: one Tamil letter can take several characters and many bytes.
@@ -509,6 +521,7 @@
       els.statusBadge.classList.add('active');
       els.payloadPreview.textContent = currentPayload;
       showMeter(window.MeetQRCapacity.density(qr.size));
+      showPrintHint(qr.size);
       setExportEnabled(true);
       return true;
     } catch (err) {
@@ -519,7 +532,7 @@
       els.statusBadge.textContent = 'Error';
       els.statusBadge.classList.remove('active');
       els.payloadPreview.textContent = err.message;
-      els.meter.hidden = true;
+      els.meter.hidden = els.printHint.hidden = true;
       setExportEnabled(false);
       return false;
     }
@@ -1034,7 +1047,7 @@
 
   els.btnDlSvg.addEventListener('click', () => {
     if (!currentPayload) return;
-    const svg = window.MeetQR.renderToSVG(currentPayload, { margin: QR_MARGIN });
+    const svg = window.MeetQR.renderToSVG(currentPayload, { margin: QR_MARGIN, darkColor: '#000000' });
     const filename = linkMode ? 'link-qr.svg' : `${safeSlug(els.name.value)}-qr.svg`;
     downloadFile(filename, svg, 'image/svg+xml;charset=utf-8');
   });

@@ -6,6 +6,10 @@
   'use strict';
   const BLEED = 3, SAFE = 4;
   const INK = { hex: '#1c1b1a', cmyk: [0, 0, 0, 1] };
+  // QR codes are one black everywhere: on screen, in downloads and in print.
+  const BLACK = { hex: '#000000', cmyk: [0, 0, 0, 1] };
+  const ALERT = { hex: '#a3123a', cmyk: [0.25, 1, 0.7, 0.2] };
+  const MIN_SQUARE = 0.4;
   const GREY = { hex: '#5e5c59', cmyk: [0, 0, 0, 0.75] };
   const PALE = { hex: '#e9e7e4', cmyk: [0, 0, 0, 0.1] };
   const WHITE = { hex: '#ffffff', cmyk: [0, 0, 0, 0] };
@@ -34,6 +38,29 @@
     name: s.iName, mobile: s.iTel, workPhone: true, company: s.iOrg, title: s.iRole,
     note: s.iNo && `${ID_KINDS[s.iKind].no} ${s.iNo}`,
   }) : '';
+
+  // What the code holds, by the label on the form.
+  const CODE_FIELDS = {
+    visit: { payload: visitPayload, fields: { vName: 'name', vRole: 'job title', vOrg: 'business name', vEmail: 'email', vWeb: 'website' } },
+    id: { payload: idPayload, fields: { iName: 'name', iRole: 'job title, class or role', iOrg: 'organisation', iNo: 'card number' } },
+  };
+  // Names the longest fields that together make the code too dense for its place
+  // on the card. The code isn't too dense once they are short.
+  function fieldsToShorten(s, size) {
+    const { payload, fields } = CODE_FIELDS[s.kind];
+    const bytes = (v) => new TextEncoder().encode(payload(v)).length;
+    const prints = (v) => { try { return size / (root.MeetQR.generate(payload(v)).size + 8) >= MIN_SQUARE; } catch { return false; } };
+    const short = (v, key) => ({ ...v, [key]: String(v[key] || '').slice(0, 1) });
+    const saves = (key) => bytes(s) - bytes(short(s, key));
+    const names = [];
+    let rest = s;
+    for (const key of Object.keys(fields).sort((a, b) => saves(b) - saves(a))) {
+      if (prints(rest)) break;
+      rest = short(rest, key);
+      names.push(`the ${fields[key]}`);
+    }
+    return names.join(', ').replace(/, (the [^,]+(?:, class or role)?)$/, ' and $1');
+  }
 
   function maker(fonts, w, h, warn) {
     const ops = [];
@@ -70,10 +97,23 @@
         out.forEach((l, i) => api.text(l, x, y + i * size * (o.lh || 1.3), size, wt, c, o));
         return y + out.length * size * (o.lh || 1.3);
       },
-      qr(text, x, y, size, name) {
-        if (!text) { api.rect(x, y, size, size, WHITE); return; }
+      // Says in the code's own place why there is no code.
+      noQr(x, y, size, reason) {
+        api.rect(x, y, size, size, WHITE);
+        api.text('No QR code', x + size / 2, y + size * 0.36, 3.6, 800, ALERT, { align: 'c', max: size - 3 });
+        api.lines(reason, x + size / 2, y + size * 0.52, 2.5, 400, INK, { align: 'c', max: size - 4, n: 4, min: 1.6 });
+      },
+      // Draws the code and returns true, or says why it can't and returns false.
+      qr(s, x, y, size) {
+        const text = CODE_FIELDS[s.kind].payload(s);
+        if (!text) { api.noQr(x, y, size, 'Add a name and a valid phone number.'); return false; }
         let q;
-        try { q = root.MeetQR.generate(text); } catch (e) { warn('There is too much text for the QR code. Shorten the details.'); return; }
+        try { q = root.MeetQR.generate(text); } catch {
+          const names = fieldsToShorten(s, size);
+          warn(`There is too much text for the QR code. Shorten ${names}.`);
+          api.noQr(x, y, size, `Too much text. Shorten ${names}.`);
+          return false;
+        }
         const n = q.size + 8, m = size / n;
         api.rect(x, y, size, size, WHITE);
         let d = '';
@@ -84,8 +124,12 @@
           d += `M${X(c)} ${Y(r)}L${X(e + 1)} ${Y(r)}L${X(e + 1)} ${Y(r + 1)}L${X(c)} ${Y(r + 1)}Z`;
           c = e;
         }
-        ops.push({ t: 'path', d, c: INK });
-        if (m < 0.4) warn(`The ${name} QR code is too dense to scan easily at this size. ${name === 'visiting card' ? 'Shorten the details, untick WhatsApp or choose the Big QR code layout.' : 'Shorten the details.'}`);
+        ops.push({ t: 'path', d, c: BLACK });
+        if (m < MIN_SQUARE) {
+          const bigger = s.kind === 'visit' && size < 40 && 40 / n >= MIN_SQUARE ? ' Or choose the Big QR code layout.' : '';
+          warn(`The QR code is too dense to print. Shorten ${fieldsToShorten(s, size)}.${bigger}`);
+        }
+        return true;
       },
       // The customer's logo, or their initial in a square.
       logo(s, org, x, y, size, field, on) {
@@ -122,8 +166,7 @@
       back.text(s.vRole, 6, 17, 3, 600, GREY, { max: m });
       contactRows(back, s, 6, 28.5, m, INK);
       back.rect(54, -BLEED, 35 + BLEED, back.h + 2 * BLEED, col);
-      back.qr(visitPayload(s), 55.5, 7, 30, 'visiting card');
-      back.text('Scan to save', 70.5, 42.8, 2.9, 600, col.on, { align: 'c' });
+      back.qr(s, 55.5, 7, 30) && back.text('Scan to save', 70.5, 42.8, 2.9, 600, col.on, { align: 'c' });
     },
     // White front with the name and code together; colour on the back.
     clean(front, back, s, col) {
@@ -132,7 +175,7 @@
       front.text(s.vName, 6, 24.5, 5, 800, INK, { max: 45, min: 3 });
       front.text(s.vRole, 6, 29, 2.9, 400, GREY, { max: 45 });
       for (const [i, t] of [s.vPhone, s.vEmail].filter((v) => v && v.trim()).entries()) front.text(t, 6, 41 + i * 4.4, 2.75, 400, INK, { max: 45 });
-      front.qr(visitPayload(s), 53, 9.5, 32, 'visiting card');
+      front.qr(s, 53, 9.5, 32);
       full(back, col);
       back.text(s.brand, 44.5, 20, 6.4, 800, col.on, { max: 77, min: 3.4, align: 'c' });
       back.text(s.vLine, 44.5, 26, 3.1, 400, col.on, { max: 77, align: 'c' });
@@ -149,8 +192,7 @@
       front.text(s.vLine, 18, 45.2, 2.7, 400, col.on, { max: 65 });
       full(back, col);
       back.rect(5, 5, 41, 41, WHITE);
-      back.qr(visitPayload(s), 5.5, 5.5, 40, 'visiting card');
-      back.lines('Scan to save my number', 51, 12.5, 4.5, 800, col.on, { max: 33, n: 2, lh: 1.15 });
+      back.qr(s, 5.5, 5.5, 40) && back.lines('Scan to save my number', 51, 12.5, 4.5, 800, col.on, { max: 33, n: 2, lh: 1.15 });
       contactRows(back, s, 51, 28, 33, col.on, 4.3);
     },
   };
@@ -186,8 +228,7 @@
       front.rect(-BLEED, 76, 54 + 2 * BLEED, 10 + BLEED, col);
       front.text(k.label, 27, 81.4, 3.2, 600, col.on, { max: 46, align: 'c' });
       back.rect(-BLEED, -BLEED, 54 + 2 * BLEED, 11 + BLEED, col);
-      back.qr(idPayload(s), 11, 14, 32, 'ID card');
-      back.text('Scan for office contact', 27, 49.5, 2.9, 600, INK, { align: 'c', max: 46 });
+      back.qr(s, 11, 14, 32) && back.text('Scan for office contact', 27, 49.5, 2.9, 600, INK, { align: 'c', max: 46 });
       let y = back.lines(lost(s), 27, 56.5, 2.6, 400, INK, { max: 45, n: 3, align: 'c' });
       if (s.iAddr) y = back.lines(s.iAddr, 27, y + 1.6, 2.4, 400, GREY, { max: 45, n: 2, align: 'c' });
       back.text(s.iExtra, 27, 79, 2.8, 600, INK, { max: 45, align: 'c' });
@@ -203,8 +244,7 @@
       pairs(front, [[k.no, s.iNo]], 32, 41, 23);
       pairs(front, [['Valid until', s.iValid]], 58, 41, 23);
       back.rect(-BLEED, -BLEED, 86 + 2 * BLEED, 11 + BLEED, col);
-      back.qr(idPayload(s), 4, 14, 32, 'ID card');
-      back.text('Scan for office contact', 40, 20, 3, 600, INK, { max: 41 });
+      back.qr(s, 4, 14, 32) && back.text('Scan for office contact', 40, 20, 3, 600, INK, { max: 41 });
       let y = back.lines(lost(s), 40, 26.5, 2.6, 400, INK, { max: 41, n: 3 });
       if (s.iAddr) back.lines(s.iAddr, 40, y + 1.4, 2.4, 400, GREY, { max: 41, n: 2 });
       back.text(s.iExtra, 40, 48.5, 2.8, 600, INK, { max: 41 });

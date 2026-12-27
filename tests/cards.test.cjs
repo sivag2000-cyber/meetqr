@@ -106,3 +106,52 @@ test('PDFs have the finished size, bleed and sheet count a print shop expects', 
   const count = details => Cards.sheet(Cards.build(details, fonts)).n;
   assert.deepEqual([count(all[0]), count(all[3]), count(all[4])], [8, 9, 8]);
 });
+
+// The longest details each form accepts.
+const longVisit = { vName: 'N'.repeat(80), vRole: 'r'.repeat(80), vOrg: 'o'.repeat(80), vEmail: `${'e'.repeat(68)}@example.com`, vWeb: `www.example.com/${'w'.repeat(64)}` };
+const longPass = { iName: 'N'.repeat(80), iRole: 'r'.repeat(80), iOrg: 'o'.repeat(80), iNo: '9'.repeat(80) };
+
+test('a card whose code is too dense names the fields, and shortening them is enough', () => {
+  const labels = { vName: 'the name', vRole: 'the job title', vOrg: 'the business name', vEmail: 'the email', vWeb: 'the website',
+    iName: 'the name', iRole: 'the job title, class or role', iOrg: 'the organisation', iNo: 'the card number' };
+  for (const details of all) {
+    const long = details.kind === 'visit' ? longVisit : longPass;
+    // Every field at its longest, then each field alone.
+    for (const changes of [long, ...Object.entries(long).map(([key, value]) => ({ [key]: value }))]) {
+      const card = { ...details, ...changes };
+      const dense = Cards.build(card, fonts).warnings.find(text => /too dense/.test(text));
+      if (!dense) continue;
+      const named = Object.keys(long).filter(key => dense.includes(labels[key]));
+      assert.ok(named.length, dense);
+      const fixed = { ...card, ...Object.fromEntries(named.map(key => [key, card[key].slice(0, 1)])) };
+      assert.doesNotMatch(Cards.build(fixed, fonts).warnings.join(' '), /too dense/, dense);
+    }
+  }
+  const one = Cards.build({ ...all[0], vWeb: longVisit.vWeb }, fonts).warnings.find(text => /too dense/.test(text));
+  assert.match(one, /Shorten the website\./);
+});
+
+test('a missing code is explained in its own place, without the words Scan to save', () => {
+  for (const details of all) {
+    const visit = details.kind === 'visit';
+    const cases = [
+      { [visit ? 'vTel' : 'iTel']: '' },
+      visit ? { vName: 'அ'.repeat(80), vOrg: 'அ'.repeat(80) } : { iName: 'அ'.repeat(80), iOrg: 'அ'.repeat(80) },
+    ];
+    const label = details.vStyle || details.iStyle;
+    const whole = Cards.build(details, fonts);
+    for (const changes of cases) {
+      const card = Cards.build({ ...details, ...changes }, fonts);
+      const ops = [...card.front, ...card.back];
+      assert.equal(ops.filter(op => op.c?.hex === '#000000').length, 0, `${label}: no code is drawn`);
+      const alert = ops.filter(op => op.c?.hex === '#a3123a');
+      assert.equal(alert.length, 1, `${label}: the failure is drawn on the card`);
+      const panel = [...ops].reverse().find(op => op.t === 'path' && op.c.hex === '#ffffff' && isRect(op.d));
+      const [px, py] = [0, 1].map(axis => points(panel.d).filter((_, i) => i % 2 === axis));
+      const [ax, ay] = [0, 1].map(axis => points(alert[0].d).filter((_, i) => i % 2 === axis));
+      assert.ok(Math.min(...ax) > Math.min(...px) && Math.max(...ax) < Math.max(...px) &&
+        Math.min(...ay) > Math.min(...py) && Math.max(...ay) < Math.max(...py), `${label}: inside the code area`);
+    }
+    assert.equal([...whole.front, ...whole.back].filter(op => op.c?.hex === '#000000').length, 1, `${label}: one black code`);
+  }
+});
