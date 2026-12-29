@@ -4,6 +4,7 @@ import * as phone from 'libphonenumber-js/min';
 import opentype from 'opentype.js';
 import './contact.js';
 import './qr.js';
+import './capacity.js';
 import './cards.js';
 // Inlined because the site's security policy allows no network requests.
 import regular from './fonts/figtree-400.ttf?inline';
@@ -71,12 +72,7 @@ function readForm() {
 // What stops the card from being saved.
 function findProblems(s) {
   if (s.untouched) return ['This is a sample. Enter your details to save a card.'];
-  const required = visit
-    ? [['vName', 'a name'], ['vPhone', 'a mobile number']]
-    : [['iOrg', 'the organisation'], ['iName', 'a name'], ['iNo', 'a card number'], ['iPhone', 'the office phone']];
-  const missing = required.filter(([id]) => !s[id]).map(([, text]) => text);
-  const problems = [];
-  if (missing.length) problems.push(`Add ${missing.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`);
+  const problems = [Cards.missing(s)].filter(Boolean);
   if ((visit ? s.vPhone : s.iPhone) && !(visit ? s.vTel : s.iTel)) problems.push('Check the phone number. Outside India, start with the country code.');
   if (s.vEmail && !Contact.normalizeEmail(s.vEmail)) problems.push('Enter a valid email, such as name@example.com.');
   if (s.vWeb && !Contact.normalizeWebsite(s.vWeb)) problems.push('Enter a valid website, such as www.example.com.');
@@ -114,7 +110,7 @@ function draw() {
 
   const blocking = [...findProblems(s), ...card.warnings];
   const notes = !visit && !s.photo && !blocking.length ? ['There is no photo yet, so the plain figure will print.'] : [];
-  $('problems').classList.toggle('is-sample', s.untouched);
+  $('problems').classList.toggle('is-note', s.untouched || !blocking.length);
   $('problems').replaceChildren(...[...blocking, ...notes].map(text => {
     const item = document.createElement('li');
     item.textContent = text;
@@ -238,8 +234,12 @@ if (visit) {
     if (sent) {
       details = { vName: sent.name, vRole: sent.title, vOrg: sent.company, vPhone: sent.mobile, vEmail: sent.email, vWeb: sent.website };
       details.vPhone = phone.parsePhoneNumberFromString(sent.mobile)?.formatInternational() || sent.mobile;
-      details.vWeb = (sent.website || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+      details.vWeb = window.MeetQRCapacity.cardWebsite(sent.website);
       $('vWa').checked = sent.whatsappLink !== false;
+      if (sent.layout === 'code') {
+        look.style = 'code';
+        $('style-code').checked = true;
+      }
     }
   } catch { /* Start empty. */ }
 }

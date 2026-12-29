@@ -58,7 +58,7 @@
 
   document.getElementById('verification').textContent = verified ? 'Signature valid' : 'Unsigned card';
   document.getElementById('confirm-guide').textContent = verified
-    ? 'To confirm who shared this card, compare the full code in person or call them on a number you already have.'
+    ? 'Compare this with a code you already have from the issuer, not with the code printed on the same card.'
     : 'These details haven’t been verified. Confirm in person or call a number you already have.';
   if (verified) {
     document.getElementById('signed-details').hidden = false;

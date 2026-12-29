@@ -4,6 +4,26 @@ const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 
+// Enough of IndexedDB for signing.js to store its keys.
+const keys = new Map();
+globalThis.indexedDB = {
+  open() {
+    const request = {};
+    const db = {
+      close() {},
+      transaction() {
+        const tx = { objectStore: () => ({
+          get(id) { const get = { result: keys.get(id) }; queueMicrotask(() => { get.onsuccess(); tx.oncomplete(); }); return get; },
+          add(value, id) { keys.set(id, value); },
+        }) };
+        return tx;
+      },
+    };
+    queueMicrotask(() => { request.result = db; request.onsuccess(); });
+    return request;
+  },
+};
+
 // A small DOM adapter for regression tests. Actual browser UAT is separate.
 function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
   const html = fs.readFileSync(path.join(root, filename), 'utf8');
@@ -19,8 +39,12 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
       events: {}, href: '', download: '', checked: false,
       focus() {}, scrollIntoView() {},
       set innerHTML(value) { this.children = []; },
-      classList: { add: c => classes.add(c), remove: c => classes.delete(c) },
+      classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
       appendChild(child) { this.children.push(child); },
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+      showModal() { this.open = true; },
+      close() { this.open = false; },
       removeChild(child) { this.children = this.children.filter(c => c !== child); },
       addEventListener(event, fn) { (this.events[event] ??= []).push(fn); },
       click() {
@@ -28,7 +52,8 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
         return this.dispatch('click');
       },
       dispatch(event) {
-        return Promise.all((this.events[event] || []).map(fn => fn({ preventDefault() {} })));
+        const handlers = [...(this.events[event] || []), this[`on${event}`]].filter(Boolean);
+        return Promise.all(handlers.map(fn => fn({ preventDefault() {} })));
       },
       reset() {
         for (const el of elements.values()) el.value = '';
@@ -76,10 +101,14 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
   vm.runInContext(fs.readFileSync(phoneBundle, 'utf8'), context);
   // Business-logic tests use the DOM adapter; React composition is exercised
   // by the UI suite and production-build browser UAT.
-  const entries = filename === 'index.html' ? ['contact.js', 'qr.js', 'app.js'] : ['contact.js', 'recipient.js'];
+  const entries = filename === 'index.html' ? ['contact.js', 'qr.js', 'capacity.js', 'app.js'] : ['contact.js', 'recipient.js'];
   for (const entry of runScripts ? entries : []) {
     const source = fs.readFileSync(path.join(root, entry), 'utf8').replace(/^export \{\};?\s*$/gm, '');
-    vm.runInContext(source, context, { timeout: 3000 });
+    vm.runInContext(source, context, {
+      timeout: 3000, filename: path.join(root, entry),
+      // Lets app.js load signing.js and the other modules on demand.
+      importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER,
+    });
   }
   return { context, elements, downloads, storage };
 }

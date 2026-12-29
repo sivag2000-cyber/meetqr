@@ -191,9 +191,41 @@
     return buildVCard(data);
   }
 
+  // The details of a saved contact, and what to call them.
+  const DETAILS = {
+    name: 'Name', country: 'Country', mobile: 'Mobile', whatsapp: 'WhatsApp name', whatsappLink: 'WhatsApp link',
+    email: 'Email', company: 'Company', title: 'Job title', website: 'Website', linkedin: 'LinkedIn',
+  };
+
+  // Lists the details that differ. Contacts saved by older versions leave out newer fields.
+  function changedDetails(a, b) {
+    return Object.keys(DETAILS).filter(key => key === 'whatsappLink'
+      ? (a[key] !== false) !== (b[key] !== false) : (a[key] || '') !== (b[key] || ''));
+  }
+
+  // One person is one name with one mobile number. People can share either one.
+  function samePerson(a, b) {
+    const name = value => String(value || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+    const digits = value => String(value || '').replace(/\D/g, '');
+    return name(a.name) === name(b.name) && digits(a.mobile) === digits(b.mobile);
+  }
+
+  // The saved contact for the same person. With several, prefer the one with the
+  // same details, then the one with a signed link.
+  function findSamePerson(list, data, exceptUid) {
+    const score = contact => (changedDetails(contact, data).length ? 0 : 2) + (contact.signedLink && !contact.needsSignedCard ? 1 : 0);
+    return list.filter(contact => contact && contact.uid && contact.uid !== exceptUid && samePerson(contact, data))
+      .sort((a, b) => score(b) - score(a))[0];
+  }
+
+  // The IDs of contacts that share a name and number with another one.
+  function findDuplicates(list) {
+    return new Set(list.filter(contact => findSamePerson(list, contact, contact.uid)).map(({ uid }) => uid));
+  }
+
   global.MeetQRContact = {
     normalizePhone, normalizeLinkedIn, normalizeEmail, normalizeWebsite, getCallingCode, splitPhone, safeField,
-    whatsappUrl, buildVCard, buildText, buildPayload, fromCard,
+    DETAILS, changedDetails, samePerson, findSamePerson, findDuplicates, whatsappUrl, buildVCard, buildText, buildPayload, fromCard,
     getCountries: () => global.libphonenumber.getCountries(),
   };
 })(typeof window !== 'undefined' ? window : globalThis);

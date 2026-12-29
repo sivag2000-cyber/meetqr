@@ -124,7 +124,8 @@ test('saving never removes another profile', async () => {
   assert.deepEqual(stored(storage), saved(100));
   assert.match(e.get('toast-text').textContent, /limit/);
   // Updating a contact that is already saved still works at the limit.
-  e.get('input-uid').value = 'MEET-TEST-50';
+  await e.get('saved-list').children[50].children[1].children[0].click();
+  await fill(e, { 'input-name': 'New', 'input-mobile': '98765 43210' });
   await e.get('btn-save-profile').click();
   assert.equal(stored(storage).length, 100);
   assert.equal(stored(storage)[0].name, 'New');

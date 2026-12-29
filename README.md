@@ -53,6 +53,24 @@ Anyone using this browser profile or controlling the site can use its keys.
 Production and local preview apply the same CSP and no-referrer policy.
 Keep analytics, remote scripts and contact logging off both routes.
 
+## Backup and restore
+
+`backup.js` makes and reads the backup file; `app.js` shows the preview. The file is JSON: `{ app, kind, version, created, contacts, checksum }`. The checksum is the SHA-256 of `JSON.stringify(contacts)`. It detects damage and hand edits, but does not prove who made the file.
+
+- Each contact is a saved profile, unchanged. `signedLink` holds the original signed card link, byte for byte. Signing keys are never in the file.
+- `signed-link.js` is the one check behind Save, Backup and Restore. It verifies the signature, then compares only the fields the link covers (`SIGNED_FIELDS` in `signing.js`, which `sign` and `verify` also read). If they differ, the contact is kept without the link and marked `needsSignedCard`. Nothing is signed again automatically.
+- Opening the page runs the same check on saved contacts. It marks a contact whose link doesn't match and hides the link, but deletes nothing. Save and Backup drop it.
+- **Dropping a link does not revoke copies already shared.** They still open and verify, with the details they were signed with.
+- A signed link is stored when a signed card is generated for a saved contact, or when a contact is saved while its signed card is showing. Links made before this feature were not stored.
+- One malformed contact, a wrong checksum or an unknown version rejects the whole file, and nothing is written. A restore is one write, after the user confirms the preview.
+- Contacts are matched by ID. The preview unticks contacts that are saved with different details, or saved under another ID.
+- While the form matches a stored link, Signed web card shows that link instead of signing again. In a browser without the original key, changed details are signed with a new key, and the page says that the comparison code is different.
+- After changing the file's contents, raise `VERSION` in `backup.js` and keep reading older versions. Version 2 added `needsSignedCard`.
+- Save adds a contact, then clears the form's ID so the next person is a new contact. The card, its code and the downloads stay on screen. Update appears only after Load.
+- A saved name and mobile number are one person (`samePerson` in `contact.js`), ignoring case, spaces and how the number was typed. Saving that person again asks whether to update the saved contact or save a second card. If every detail matches, the saved ID and card are used again. Restore offers the same choice.
+- Save is never blocked by length. Details that don't fit hide the previous code and turn off download, copy and print. The saved row is marked as too long (`lengthProblem` in `capacity.js`), separately from `needsSignedCard`. This mark is not stored, so the backup format is unchanged.
+- The list marks rows that share a name and number as possible duplicates. The mark is worked out when the list is drawn, not stored, and nothing is deleted.
+
 ## Deploy to HTTPS on Vercel
 
 MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs `npm ci` and `npm run build`, then serves the static `dist/` output. Contact data is still processed entirely in the browser; there is no application server.
@@ -69,7 +87,7 @@ MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs
 
 `contact.js` validates contacts and builds every contact format, and `qr.js` generates the codes. Neither needs a browser page (only `renderToCanvas` takes a canvas), so other channels can use the same logic. `contact.js` expects `libphonenumber-js` on `globalThis.libphonenumber`; see `tests/engine.test.cjs`.
 
-The PNG export is at least 1,200 pixels wide. The suggested minimum print width keeps each QR square at 0.4 mm or more, and the whole code at 2 cm or more.
+The PNG export is at least 1,200 pixels wide. The meter on the home page (`density` in `capacity.js`) judges the finished code, never a letter count. It is red only when no code can be made. It says Fits, Almost full or Too small for a visiting card, taking the 30 mm code on a visiting card as the print size and 0.4 mm as the smallest square. In that last state the button under the actions reads "Put it on a card with a bigger code" and opens the Big QR code layout, but only when the card's own code prints well at 40 mm (`fitsBigCode`). Otherwise it reads "Put these details on a visiting card". The hint under the buttons works out a minimum print width for the code on screen, at 0.4 mm a square and 2 cm or more overall. No page states a fixed size, because none has been backed by a print test.
 
 ## Visiting cards and ID cards
 
@@ -77,7 +95,7 @@ The PNG export is at least 1,200 pixels wide. The suggested minimum print width 
 
 - Each card is one list of shapes in millimetres. The preview (SVG) and the PDF both draw from it, so they match.
 - Sizes: visiting card 89 × 51 mm, ID card 54 × 86 mm, each with 3 mm bleed. Colours are CMYK, text is outlined, and QR codes are 100% black. Logos and photos stay RGB.
-- QR squares must be at least 0.4 mm wide, or the page refuses to save.
+- QR squares must be at least 0.4 mm wide, or the page refuses to save and names the fields to shorten. A code that can't be made is explained in its own place on the card.
 - An ID card's QR code carries the office number, not the holder's own. Layouts must not resemble government IDs.
 - Outlined text uses the Figtree files in `fonts/`, which cover English letters only. Other scripts need a shaping engine such as HarfBuzz.
 - The fonts are inlined in the script because the security policy blocks network requests.
@@ -113,8 +131,8 @@ The table and theme come from [coros-hq/shadcn-table-library](https://github.com
 pnpm dlx shadcn@latest add https://www.shad-table.dev/r/data-table.json https://www.shad-table.dev/r/shadtable-theme.json
 ```
 
-The installed block in `src/components/tables/data-table/` is adapted to real contact fields, accessible sorting, five/ten-row pagination and empty/no-results states. `src/contacts-table.tsx` connects it to local profiles; no example contacts are shipped. `src/buttons.tsx` connects standard shadcn controls to the existing form and preserves native form submission, link attributes and disabled states. MIT attribution for ShadTable is in `vendor/shadtable-LICENSE`.
+The installed block in `src/components/tables/data-table/` is adapted to real contact fields, accessible sorting, one scrolling list and empty/no-results states. `src/contacts-table.tsx` connects it to local profiles; no example contacts are shipped. `src/buttons.tsx` connects standard shadcn controls to the existing form and preserves native form submission, link attributes and disabled states. MIT attribution for ShadTable is in `vendor/shadtable-LICENSE`.
 
 The regression suite covers the original six formats, signed payload verification, country selection, saved-profile compatibility, unsafe LinkedIn links and vCard export. Browser UAT and phone-camera/contact-import checks are separate. Phone metadata validates number format and possible length, not ownership or whether a WhatsApp account exists.
 
-Saved contacts are limited to 100 profiles on the current device, and a deleted profile can be restored with Undo for 10 seconds. Search, sort and pagination change only the table view; Load restores a contact to the QR form and Delete removes that profile from local storage. The table is horizontally scrollable on narrow screens.
+Saved contacts are limited to 100 profiles on the current device, and a deleted profile can be restored with Undo for 10 seconds. Search and sort change only the table view; Load restores a contact to the QR form and Delete removes that profile from local storage. Narrow screens show the name, number and actions only.

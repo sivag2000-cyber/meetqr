@@ -24,7 +24,7 @@ let fonts;
 
 test.before(async () => {
   globalThis.libphonenumber = require('libphonenumber-js/min');
-  for (const file of ['contact.js', 'qr.js', 'cards.js']) await import(`../${file}`);
+  for (const file of ['contact.js', 'qr.js', 'capacity.js', 'cards.js']) await import(`../${file}`);
   Cards = globalThis.MeetQRCards;
   fonts = Object.fromEntries([400, 600, 800].map(weight =>
     [weight, opentype.parse(new Uint8Array(fs.readFileSync(path.join(root, `fonts/figtree-${weight}.ttf`))).buffer)]));
@@ -105,4 +105,89 @@ test('PDFs have the finished size, bleed and sheet count a print shop expects', 
   }
   const count = details => Cards.sheet(Cards.build(details, fonts)).n;
   assert.deepEqual([count(all[0]), count(all[3]), count(all[4])], [8, 9, 8]);
+});
+
+// The longest details each form accepts.
+const longVisit = { vName: 'N'.repeat(80), vRole: 'r'.repeat(80), vOrg: 'o'.repeat(80), vEmail: `${'e'.repeat(68)}@example.com`, vWeb: `www.example.com/${'w'.repeat(64)}` };
+const longPass = { iName: 'N'.repeat(80), iRole: 'r'.repeat(80), iOrg: 'o'.repeat(80), iNo: '9'.repeat(80) };
+
+test('a card whose code is too dense names the fields, and shortening them is enough', () => {
+  const labels = { vName: 'the name', vRole: 'the job title', vOrg: 'the business name', vEmail: 'the email', vWeb: 'the website',
+    iName: 'the name', iRole: 'the job title, class or role', iOrg: 'the organisation', iNo: 'the card number' };
+  for (const details of all) {
+    const long = details.kind === 'visit' ? longVisit : longPass;
+    // Every field at its longest, then each field alone.
+    for (const changes of [long, ...Object.entries(long).map(([key, value]) => ({ [key]: value }))]) {
+      const card = { ...details, ...changes };
+      const dense = Cards.build(card, fonts).warnings.find(text => /too dense/.test(text));
+      if (!dense) continue;
+      const named = Object.keys(long).filter(key => dense.includes(labels[key]));
+      assert.ok(named.length, dense);
+      const fixed = { ...card, ...Object.fromEntries(named.map(key => [key, card[key].slice(0, 1)])) };
+      assert.doesNotMatch(Cards.build(fixed, fonts).warnings.join(' '), /too dense/, dense);
+    }
+  }
+  const one = Cards.build({ ...all[0], vWeb: longVisit.vWeb }, fonts).warnings.find(text => /too dense/.test(text));
+  assert.match(one, /Shorten the website\./);
+});
+
+test('a bigger code is promised only when the Big QR code layout prints without a warning', () => {
+  const { fitsBigCode, cardWebsite } = globalThis.MeetQRCapacity;
+  const { normalizeWebsite } = globalThis.MeetQRContact;
+  const contact = { name: 'Aarav Sharma', mobile: '+919876543210', whatsappLink: true, company: '', title: '', email: '', website: '' };
+  const seen = new Set();
+  for (const [key, make] of [
+    ['company', n => 'a'.repeat(n)], ['name', n => 'அ'.repeat(n)],
+    ['website', n => normalizeWebsite(`http://www.example.com/${'a'.repeat(n)}/`)],
+  ]) for (let n = 1; n <= 640; n++) {
+    const data = { ...contact, [key]: make(n) };
+    const vWeb = cardWebsite(data.website);
+    const card = Cards.build({ kind: 'visit', color: 'green', vStyle: 'code', vName: data.name, vOrg: data.company, vRole: '',
+      vLine: '', vPhone: data.mobile, vTel: data.mobile, vEmail: '', vWeb, vAddr: '', vWa: true }, fonts);
+    const clear = !/too dense|too much text/.test(card.warnings.join(' '));
+    assert.equal(fitsBigCode(data), clear, `${key}, ${n} letters`);
+    seen.add(clear);
+  }
+  assert.equal(seen.size, 2);
+});
+
+test('a missing code is explained in its own place, without the words Scan to save', () => {
+  for (const details of all) {
+    const visit = details.kind === 'visit';
+    const cases = [
+      { [visit ? 'vTel' : 'iTel']: '' },
+      visit ? { vName: 'அ'.repeat(80), vOrg: 'அ'.repeat(80) } : { iName: 'அ'.repeat(80), iOrg: 'அ'.repeat(80) },
+    ];
+    const label = details.vStyle || details.iStyle;
+    const whole = Cards.build(details, fonts);
+    for (const changes of cases) {
+      const card = Cards.build({ ...details, ...changes }, fonts);
+      const ops = [...card.front, ...card.back];
+      assert.equal(ops.filter(op => op.c?.hex === '#000000').length, 0, `${label}: no code is drawn`);
+      const alert = ops.filter(op => op.c?.hex === '#a3123a');
+      assert.equal(alert.length, 1, `${label}: the failure is drawn on the card`);
+      const panel = [...ops].reverse().find(op => op.t === 'path' && op.c.hex === '#ffffff' && isRect(op.d));
+      const [px, py] = [0, 1].map(axis => points(panel.d).filter((_, i) => i % 2 === axis));
+      const [ax, ay] = [0, 1].map(axis => points(alert[0].d).filter((_, i) => i % 2 === axis));
+      assert.ok(Math.min(...ax) > Math.min(...px) && Math.max(...ax) < Math.max(...px) &&
+        Math.min(...ay) > Math.min(...py) && Math.max(...ay) < Math.max(...py), `${label}: inside the code area`);
+    }
+    assert.equal([...whole.front, ...whole.back].filter(op => op.c?.hex === '#000000').length, 1, `${label}: one black code`);
+  }
+});
+
+test('the reason lists the details that are missing, in the form’s order', () => {
+  const reason = details => Cards.missing({ ...details });
+  assert.equal(reason({ ...visiting, vPhone: '' }), 'Add a mobile number.');
+  assert.equal(reason({ ...visiting, vName: '' }), 'Add a name.');
+  assert.equal(reason({ ...visiting, vName: '', vPhone: '' }), 'Add a name and a mobile number.');
+  assert.equal(reason({ ...pass, iOrg: '', iNo: '', iPhone: '' }), 'Add the organisation, a card number and the office phone.');
+  assert.equal(reason({ ...pass, iOrg: '', iName: '', iNo: '', iPhone: '' }), 'Add the organisation, a name, a card number and the office phone.');
+  assert.equal(reason(visiting), '');
+  // The list follows the forms.
+  for (const [page, keys] of [['visiting-card.html', ['vName', 'vPhone']], ['id-card.html', ['iOrg', 'iName', 'iNo', 'iPhone']]]) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    const required = [...html.matchAll(/<(?:input|select)[^>]*\bid="(\w+)"[^>]*\brequired\b/g)].map(match => match[1]);
+    assert.deepEqual(required, keys, page);
+  }
 });
