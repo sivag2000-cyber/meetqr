@@ -11,6 +11,7 @@ const visiting = {
   kind: 'visit', color: 'green', vName: 'Aarav Sharma', vRole: 'Product Designer', vOrg: 'Example Studio', vLine: 'Homes and small shops',
   vPhone: '+91 98765 43210', vTel: '+919876543210', vEmail: 'aarav@example.com', vWeb: 'www.example.com', vAddr: '12 Sample Road, Pune 411000', vWa: true,
 };
+const dummy = { ...visiting, vRole: '', vOrg: '', vLine: '', vEmail: '', vWeb: '', vAddr: '' };
 const pass = {
   kind: 'id', color: 'maroon', iKind: 'staff', iOrg: 'Example Studio', iName: 'Aarav Sharma', iRole: 'Product Designer', iNo: 'ES-0042',
   iValid: '31 Mar 2028', iPhone: '+91 98765 43210', iTel: '+919876543210', iAddr: '12 Sample Road, Pune 411000', iExtra: 'Blood group O+',
@@ -63,6 +64,46 @@ test('every layout keeps text inside the safe area and colour inside the bleed',
         Math.min(...ys) >= margin - 0.01 && Math.max(...ys) <= card.h - margin + 0.01, `${name}: ${d.slice(0, 60)}`);
     }
   }
+});
+
+// The outline of a group of shapes, in mm from the finished card's top left.
+function bounds(ops) {
+  const at = ops.flatMap(op => op.t === 'img' ? [op.x, op.y, op.x + op.w, op.y + op.h] : points(op.d));
+  const [xs, ys] = [0, 1].map(axis => at.filter((_, i) => i % 2 === axis));
+  return { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+}
+const wideLogo = { src: 'data:image/png;base64,', w: 300, h: 100 };
+
+test('a visiting card is 85.6 × 54 mm and keeps its logo and code 4 mm inside the cut edge', () => {
+  for (const vStyle of ['bold', 'clean', 'code']) for (const logo of [null, wideLogo]) for (const details of [visiting, dummy]) {
+    const card = Cards.build({ ...details, vStyle, logo }, fonts);
+    assert.deepEqual([card.w, card.h], [85.6, 54]);
+    assert.deepEqual(card.warnings, []);
+    for (const side of ['front', 'back']) for (const op of card[side]) {
+      const box = bounds([op]);
+      // Only colour that runs off the card may cross the safe line, and it must fill the whole bleed.
+      if (box.x1 >= 0 && box.y1 >= 0 && box.x2 <= card.w && box.y2 <= card.h) {
+        assert.ok(box.x1 >= 3.99 && box.y1 >= 3.99 && box.x2 <= card.w - 3.99 && box.y2 <= card.h - 3.99, `${vStyle} ${side} ${JSON.stringify(box)}`);
+      } else {
+        assert.ok(Math.abs(box.x2 - card.w - Cards.BLEED) < 0.001 && Math.abs(box.y2 - card.h - Cards.BLEED) < 0.001, `${vStyle} ${side} bleed`);
+      }
+    }
+  }
+});
+
+test('the Colour front logo and name are centred together', () => {
+  for (const changes of [{}, { vLine: '' }, { vOrg: '' }, { vOrg: 'Example Studio and Partners, Interiors' }, { logo: wideLogo }]) {
+    const card = Cards.build({ ...visiting, vStyle: 'bold', ...changes }, fonts);
+    const box = bounds(card.front.slice(1));
+    assert.ok(Math.abs((box.x1 + box.x2) / 2 - card.w / 2) < 0.01, JSON.stringify(changes));
+    assert.ok(Math.abs((box.y1 + box.y2) / 2 - card.h / 2) < 0.01, JSON.stringify(changes));
+  }
+});
+
+test('a name, mobile and WhatsApp link give exactly these fields in this order', () => {
+  assert.equal(Cards.build({ ...dummy, vStyle: 'bold' }, fonts).payload, [
+    'BEGIN:VCARD', 'VERSION:3.0', 'FN:Aarav Sharma', 'N:Sharma;Aarav;;;', 'TEL;TYPE=CELL:+919876543210',
+    'URL:https://wa.me/919876543210', 'END:VCARD'].join('\r\n'));
 });
 
 test('the drawn codes scan to the contact on the card', () => {

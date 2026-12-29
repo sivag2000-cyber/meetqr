@@ -73,11 +73,28 @@
   }
   const badPhone = (s) => s.kind === 'visit' ? s.vPhone && !s.vTel && 'Check the mobile number.' : s.iPhone && !s.iTel && 'Check the office phone.';
 
+  // The x and y pairs in a path. Paths here use only absolute M, L, C, Q and Z.
+  const PAIR = /(-?[\d.]+)[ ,]?(-?[\d.]+)/g;
+  const pairsOf = (d) => [...d.matchAll(PAIR)].map(([, x, y]) => [+x, +y]);
+
   function maker(fonts, w, h, warn) {
     const ops = [];
     const measure = (t, size, wt) => fonts[wt].getAdvanceWidth(t, size);
     const api = {
       ops, w, h,
+      // Draws a group, then moves it so that its outline sits in the middle of the finished card.
+      centred(draw, axes = 'xy') {
+        const start = ops.length;
+        draw();
+        const group = ops.slice(start);
+        if (!group.length) return;
+        const at = group.flatMap((o) => o.t === 'img' ? [[o.x, o.y], [o.x + o.w, o.y + o.h]] : pairsOf(o.d));
+        const shift = (axis, size) => axes.includes('xy'[axis]) ? (size - Math.min(...at.map((p) => p[axis])) - Math.max(...at.map((p) => p[axis]))) / 2 : 0;
+        const dx = shift(0, w), dy = shift(1, h);
+        for (const o of group) {
+          if (o.t === 'img') { o.x += dx; o.y += dy; } else o.d = o.d.replace(PAIR, (_, x, y) => `${+(+x + dx).toFixed(3)} ${+(+y + dy).toFixed(3)}`);
+        }
+      },
       rect(x, y, rw, rh, c) { ops.push({ t: 'path', d: `M${x} ${y}L${x + rw} ${y}L${x + rw} ${y + rh}L${x} ${y + rh}Z`, c }); },
       path(d, c) { ops.push({ t: 'path', d, c }); },
       img(src, x, y, iw, ih) { ops.push({ t: 'img', src, x, y, w: iw, h: ih }); },
@@ -166,45 +183,51 @@
   }
 
   const VISIT = {
-    // Full colour front with the business name; everything a person needs on the back.
+    // Full colour front with the logo and business name; everything a person needs on the back.
     bold(front, back, s, col) {
       full(front, col);
-      front.logo(s, s.brand, 6, 6, 13, col, col.on);
-      front.lines(s.brand, 6, s.vLine ? 36 : 42.5, 7, 800, col.on, { max: 77, n: 1, min: 3.6 });
-      front.text(s.vLine, 6, 43.5, 3.3, 400, col.on, { max: 77 });
-      const m = 44.5;
-      back.text(s.vName, 6, 12, 5, 800, INK, { max: m, min: 3 });
-      back.text(s.vRole, 6, 17, 3, 600, GREY, { max: m });
-      contactRows(back, s, 6, 28.5, m, INK);
-      back.rect(54, -BLEED, 35 + BLEED, back.h + 2 * BLEED, col);
-      back.qr(s, 55.5, 7, 30) && back.text('Scan to save', 70.5, 42.8, 2.9, 600, col.on, { align: 'c' });
+      front.centred(() => {
+        const mid = front.w / 2;
+        front.logo(s, s.brand, mid - 7, 0, 14, col, col.on);
+        front.text(s.brand, mid, 23, 7, 800, col.on, { max: 77, min: 3.6, align: 'c' });
+        front.text(s.vLine, mid, 29, 3.3, 400, col.on, { max: 77, align: 'c' });
+      });
+      const m = 40;
+      back.centred(() => {
+        back.text(s.vName, 5, 0, 5, 800, INK, { max: m, min: 3 });
+        back.text(s.vRole, 5, 5, 3, 600, GREY, { max: m });
+        contactRows(back, s, 5, s.vRole ? 15 : 10, m, INK);
+      }, 'y');
+      back.rect(47.6, -BLEED, 38 + BLEED, back.h + 2 * BLEED, col);
+      back.qr(s, 51.6, 9.4, 30) && back.text('Scan to save', 66.6, 44.6, 2.9, 600, col.on, { align: 'c' });
     },
     // White front with the name and code together; colour on the back.
     clean(front, back, s, col) {
-      front.logo(s, s.brand, 6, 6, 8, WHITE, col);
-      front.text(s.brand, 16.5, 11.2, 3.2, 600, INK, { max: 32 });
-      front.text(s.vName, 6, 24.5, 5, 800, INK, { max: 45, min: 3 });
-      front.text(s.vRole, 6, 29, 2.9, 400, GREY, { max: 45 });
-      for (const [i, t] of [s.vPhone, s.vEmail].filter((v) => v && v.trim()).entries()) front.text(t, 6, 41 + i * 4.4, 2.75, 400, INK, { max: 45 });
-      front.qr(s, 53, 9.5, 32);
+      front.logo(s, s.brand, 5, 7.5, 8, WHITE, col);
+      front.text(s.brand, 15.5, 12.7, 3.2, 600, INK, { max: 32 });
+      front.text(s.vName, 5, 26, 5, 800, INK, { max: 43, min: 3 });
+      front.text(s.vRole, 5, 30.5, 2.9, 400, GREY, { max: 43 });
+      for (const [i, t] of [s.vPhone, s.vEmail].filter((v) => v && v.trim()).entries()) front.text(t, 5, 42 + i * 4.4, 2.75, 400, INK, { max: 43 });
+      front.qr(s, 49.6, 11, 32);
       full(back, col);
-      back.text(s.brand, 44.5, 20, 6.4, 800, col.on, { max: 77, min: 3.4, align: 'c' });
-      back.text(s.vLine, 44.5, 26, 3.1, 400, col.on, { max: 77, align: 'c' });
-      back.text(s.vAddr, 44.5, 39.5, 2.7, 400, col.on, { max: 77, align: 'c' });
-      back.text(s.vWeb, 44.5, 44, 2.7, 600, col.on, { max: 77, align: 'c' });
+      const mid = back.w / 2;
+      back.text(s.brand, mid, 21.5, 6.4, 800, col.on, { max: 77, min: 3.4, align: 'c' });
+      back.text(s.vLine, mid, 27.5, 3.1, 400, col.on, { max: 77, align: 'c' });
+      back.text(s.vAddr, mid, 42, 2.7, 400, col.on, { max: 77, align: 'c' });
+      back.text(s.vWeb, mid, 46.5, 2.7, 600, col.on, { max: 77, align: 'c' });
     },
     // The biggest code: for stalls, counters and drivers.
     code(front, back, s, col) {
-      front.rect(-BLEED, 33, front.w + 2 * BLEED, front.h - 33 + BLEED, col);
-      front.text(s.vName, 6, 15, 6.6, 800, INK, { max: 77, min: 3.4 });
-      front.text(s.vRole, 6, 21, 3.2, 400, GREY, { max: 77 });
-      front.logo(s, s.brand, 6, 37, 9, col, col.on);
-      front.text(s.brand, 18, s.vLine ? 40.9 : 42.8, 3.6, 800, col.on, { max: 65 });
-      front.text(s.vLine, 18, 45.2, 2.7, 400, col.on, { max: 65 });
+      front.rect(-BLEED, 35, front.w + 2 * BLEED, front.h - 35 + BLEED, col);
+      front.text(s.vName, 5, 17, 6.6, 800, INK, { max: 76, min: 3.4 });
+      front.text(s.vRole, 5, 23, 3.2, 400, GREY, { max: 76 });
+      front.logo(s, s.brand, 5, 40, 9, col, col.on);
+      front.text(s.brand, 17, s.vLine ? 43.9 : 45.8, 3.6, 800, col.on, { max: 64 });
+      front.text(s.vLine, 17, 48.2, 2.7, 400, col.on, { max: 64 });
       full(back, col);
-      back.rect(5, 5, 41, 41, WHITE);
-      back.qr(s, 5.5, 5.5, 40) && back.lines('Scan to save my number', 51, 12.5, 4.5, 800, col.on, { max: 33, n: 2, lh: 1.15 });
-      contactRows(back, s, 51, 28, 33, col.on, 4.3);
+      back.rect(4, 6.5, 41, 41, WHITE);
+      back.qr(s, 4.5, 7, 40) && back.lines('Scan to save my number', 49, 14, 4.5, 800, col.on, { max: 32.6, n: 2, lh: 1.15 });
+      contactRows(back, s, 49, 29.5, 32.6, col.on, 4.3);
     },
   };
 
@@ -265,7 +288,7 @@
   function build(input, fonts) {
     const s = { ...input, brand: input.vOrg || input.vName };
     const visit = s.kind === 'visit', warnings = [], warn = (m) => warnings.includes(m) || warnings.push(m);
-    const [w, h] = visit ? [89, 51] : s.iStyle === 'portrait' ? [54, 86] : [86, 54];
+    const [w, h] = visit ? [85.6, 54] : s.iStyle === 'portrait' ? [54, 86] : [86, 54];
     const front = maker(fonts, w, h, warn), back = maker(fonts, w, h, warn), col = PALETTE[s.color];
     (visit ? VISIT[s.vStyle] : ID[s.iStyle])(front, back, s, col);
     return { w, h, visit, radius: visit ? 0 : 3.2, front: front.ops, back: back.ops, warnings, payload: visit ? visitPayload(s) : idPayload(s) };

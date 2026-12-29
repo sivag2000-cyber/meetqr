@@ -6,7 +6,7 @@
 - The default code is an offline vCard: the contact details are inside the code, so it works offline and does not expire.
 - Codes are static. To change the details, make a new code.
 - Downloads: PNG, SVG and .vcf. A badge can be printed from the page.
-- Visiting cards (89 × 51 mm) and photo ID cards for staff, students, members and events (54 × 86 mm) can be saved as print-ready PDFs for a local print shop. Not for government IDs.
+- Visiting cards (85.6 × 54 mm) and photo ID cards for staff, students, members and events (54 × 86 mm) can be saved as print-ready PDFs for a local print shop. Not for government IDs.
 - MeetQR does not store card details on its server. Saved profiles stay in the user's browser, up to 100.
 - Codes are encoded, not encrypted. Anyone with a code can read the details in it.
 
