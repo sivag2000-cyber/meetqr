@@ -38,24 +38,24 @@
 }
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.985 0.001 60);
+  --background: oklch(0.985 0.007 85);
   --foreground: oklch(0.2 0.005 60);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.005 60);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.005 60);
-  --primary: oklch(0.7 0.19 45);
-  --primary-foreground: oklch(0.2 0.005 60);
+  --primary: oklch(0.5 0.09 185);
+  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.94 0.003 60);
   --secondary-foreground: oklch(0.2 0.005 60);
-  --muted: oklch(0.95 0.003 60);
+  --muted: oklch(0.96 0.007 85);
   --muted-foreground: oklch(0.47 0.005 60);
   --accent: oklch(0.94 0.003 60);
   --accent-foreground: oklch(0.2 0.005 60);
   --destructive: oklch(0.53 0.2 18);
-  --border: oklch(0.9 0.003 60);
+  --border: oklch(0.89 0.008 85);
   --input: oklch(0.86 0.004 60);
-  --ring: oklch(0.62 0.19 45);
+  --ring: oklch(0.5 0.09 185);
   --success: oklch(0.52 0.09 160);
   --warning: oklch(0.56 0.11 90);
   --info: oklch(0.52 0.09 240);

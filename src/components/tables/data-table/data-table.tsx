@@ -4,7 +4,6 @@ import {
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table'
@@ -30,20 +29,8 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   X,
 } from 'lucide-react'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 
 interface DataTableProps<TData, TValue> {
@@ -53,25 +40,12 @@ interface DataTableProps<TData, TValue> {
   getRowId?: (row: TData) => string
 }
 
-const PAGES_SIZE = [
-  { label: '5', value: '5' },
-  {
-    label: '10',
-    value: '10',
-  },
-]
-
 export function DataTable<TData, TValue>({
   columns,
   data,
   filters,
   getRowId,
 }: DataTableProps<TData, TValue>) {
-  const [pagination, setPagination] = useState({
-    pageIndex: 0,
-    pageSize: 5,
-  })
-
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [globalFilter, setGlobalFilter] = useState<string>('')
   const [sorting, setSorting] = useState<SortingState>([])
@@ -83,10 +57,7 @@ export function DataTable<TData, TValue>({
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    onPaginationChange: setPagination,
     state: {
-      pagination,
       sorting,
       globalFilter,
       columnFilters,
@@ -95,6 +66,8 @@ export function DataTable<TData, TValue>({
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setGlobalFilter,
   })
+
+  const shown = table.getRowModel().rows.length
 
   return (
     <div>
@@ -193,56 +166,7 @@ export function DataTable<TData, TValue>({
           </TableBody>
         </Table>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground" role="status">{table.getFilteredRowModel().rows.length} contact{table.getFilteredRowModel().rows.length === 1 ? '' : 's'} · Page {pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}</p>
-        <div className="flex items-center gap-1">
-        <Button
-          onClick={() => table.firstPage()}
-          disabled={!table.getCanPreviousPage()}
-          variant={'outline'}
-         aria-label="First page">
-          <ChevronsLeft className="h-3 w-3" />
-        </Button>
-        <Button
-          onClick={() => table.previousPage()}
-          disabled={!table.getCanPreviousPage()}
-          variant={'outline'}
-         aria-label="Previous page">
-          <ChevronLeft className="h-3 w-3" />
-        </Button>
-        <Button
-          onClick={() => table.nextPage()}
-          disabled={!table.getCanNextPage()}
-          variant={'outline'}
-         aria-label="Next page">
-          <ChevronRight className="h-3 w-3" />
-        </Button>
-        <Button
-          onClick={() => table.lastPage()}
-          disabled={!table.getCanNextPage()}
-          variant={'outline'}
-         aria-label="Last page">
-          <ChevronsRight className="h-3  w-3" />
-        </Button>
-        <Select
-          value={pagination.pageSize.toString()}
-          onValueChange={(val) => table.setPageSize(Number(val))}
-        >
-          <SelectTrigger className="w-20" aria-label="Rows per page">
-            <SelectValue placeholder={PAGES_SIZE[0].label} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {PAGES_SIZE.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        </div>
-      </div>
+      <p className="mt-3 text-sm text-muted-foreground" role="status">{shown === data.length ? '' : `${shown} of `}{data.length} contact{data.length === 1 ? '' : 's'}</p>
     </div>
   )
 }

@@ -29,3 +29,37 @@ test('signed fields round-trip, and changed details, missing signatures and swap
     await assert.rejects(verify(invalid));
   }
 });
+
+test('signed cards carry the optional fields and accept a contact without them', async () => {
+  const { sign, verify, createKey } = await import('../signing.js');
+  const { context } = openPage('index.html');
+  const pair = await createKey();
+  const minimal = { uid: 'MEET-TEST-2345', name: 'Meera', mobile: '+447400123456', whatsappLink: false };
+  const full = { ...minimal, whatsappLink: true, whatsapp: 'M', email: 'm@example.com', company: 'A, B; C',
+    title: 'Designer', website: 'https://example.com/', linkedin: 'https://www.linkedin.com/in/meera' };
+  for (const data of [minimal, full]) {
+    const { contact } = await verify((await sign(data, pair)).hash);
+    const read = context.MeetQRContact.fromCard(contact);
+    for (const [key, value] of Object.entries(data)) assert.equal(read[key], value, key);
+  }
+});
+
+test('signed cards shared before the optional fields existed still verify', async () => {
+  const { verify, createKey } = await import('../signing.js');
+  const pair = await createKey();
+  const encode = bytes => Buffer.from(bytes).toString('base64url');
+  const make = async (version, fields) => {
+    const message = `#${version}=${encode(JSON.stringify(fields))}.${encode(await crypto.subtle.exportKey('raw', pair.publicKey))}`;
+    const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, Buffer.from('MeetQR' + message));
+    return `${message}.${encode(signature)}`;
+  };
+  const fields = ['MEET-TEST-2345', 'Meera', '+447400123456', 'M', 'https://www.linkedin.com/in/meera', '2026-01-31'];
+  const old = await make('s1', fields);
+  const { contact, date } = await verify(old);
+  assert.equal(contact.n, 'Meera');
+  assert.equal(contact.wa, 1);
+  assert.equal(date, '2026-01-31');
+  await assert.rejects(verify(old.replace('#s1=', '#s2=')));
+  await assert.rejects(make('s1', fields.with(4, '')).then(verify));
+  await assert.rejects(make('s2', fields).then(verify));
+});

@@ -3,8 +3,15 @@ export type SavedProfile = {
   name: string;
   country?: string;
   mobile: string;
-  whatsapp: string;
-  linkedin: string;
+  whatsapp?: string;
+  whatsappLink?: boolean;
+  email?: string;
+  company?: string;
+  title?: string;
+  website?: string;
+  linkedin?: string;
+  signedLink?: string;
+  needsSignedCard?: boolean;
 };
 export type ContactsProps = {
   profiles: SavedProfile[];
@@ -12,7 +19,8 @@ export type ContactsProps = {
   onDelete: (uid: string) => void;
 };
 export function SavedContacts({ profiles, onLoad, onDelete }: ContactsProps) {
-  const columns = useMemo(() => contactColumns(onLoad, onDelete), [onLoad, onDelete]);
+  const duplicates = useMemo(() => window.MeetQRContact.findDuplicates(profiles), [profiles]);
+  const columns = useMemo(() => contactColumns(onLoad, onDelete, duplicates), [onLoad, onDelete, duplicates]);
   return <DataTable columns={columns} data={profiles} getRowId={profile => profile.uid} />;
 }
 
