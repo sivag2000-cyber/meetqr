@@ -68,6 +68,7 @@ Keep analytics, remote scripts and contact logging off both routes.
 - After changing the file's contents, raise `VERSION` in `backup.js` and keep reading older versions. Version 2 added `needsSignedCard`.
 - Save adds a contact, then clears the form's ID so the next person is a new contact. The card, its code and the downloads stay on screen. Update appears only after Load.
 - A saved name and mobile number are one person (`samePerson` in `contact.js`), ignoring case, spaces and how the number was typed. Saving that person again asks whether to update the saved contact or save a second card. If every detail matches, the saved ID and card are used again. Restore offers the same choice.
+- Save is never blocked by length. Details that don't fit hide the previous code and turn off download, copy and print. The saved row is marked as too long (`lengthProblem` in `capacity.js`), separately from `needsSignedCard`. This mark is not stored, so the backup format is unchanged.
 - The list marks rows that share a name and number as possible duplicates. The mark is worked out when the list is drawn, not stored, and nothing is deleted.
 
 ## Deploy to HTTPS on Vercel
@@ -86,7 +87,7 @@ MeetQR uses React, shadcn/ui, ShadTable and a Vite multi-page build. Vercel runs
 
 `contact.js` validates contacts and builds every contact format, and `qr.js` generates the codes. Neither needs a browser page (only `renderToCanvas` takes a canvas), so other channels can use the same logic. `contact.js` expects `libphonenumber-js` on `globalThis.libphonenumber`; see `tests/engine.test.cjs`.
 
-The PNG export is at least 1,200 pixels wide. The suggested minimum print width keeps each QR square at 0.4 mm or more, and the whole code at 2 cm or more.
+The PNG export is at least 1,200 pixels wide. The meter on the home page (`density` in `capacity.js`) judges the finished code, never a letter count. It is red only when no code can be made. It says Fits, Almost full or Too small for a visiting card, taking the 30 mm code on a visiting card as the print size and 0.4 mm as the smallest square. In that last state the button under the actions reads "Put it on a card with a bigger code" and opens the Big QR code layout, but only when the card's own code prints well at 40 mm (`fitsBigCode`). Otherwise it reads "Put these details on a visiting card". The hint under the buttons works out a minimum print width for the code on screen, at 0.4 mm a square and 2 cm or more overall. No page states a fixed size, because none has been backed by a print test.
 
 ## Visiting cards and ID cards
 
@@ -94,7 +95,7 @@ The PNG export is at least 1,200 pixels wide. The suggested minimum print width 
 
 - Each card is one list of shapes in millimetres. The preview (SVG) and the PDF both draw from it, so they match.
 - Sizes: visiting card 89 × 51 mm, ID card 54 × 86 mm, each with 3 mm bleed. Colours are CMYK, text is outlined, and QR codes are 100% black. Logos and photos stay RGB.
-- QR squares must be at least 0.4 mm wide, or the page refuses to save.
+- QR squares must be at least 0.4 mm wide, or the page refuses to save and names the fields to shorten. A code that can't be made is explained in its own place on the card.
 - An ID card's QR code carries the office number, not the holder's own. Layouts must not resemble government IDs.
 - Outlined text uses the Figtree files in `fonts/`, which cover English letters only. Other scripts need a shaping engine such as HarfBuzz.
 - The fonts are inlined in the script because the security policy blocks network requests.

@@ -4,6 +4,26 @@ const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 
+// Enough of IndexedDB for signing.js to store its keys.
+const keys = new Map();
+globalThis.indexedDB = {
+  open() {
+    const request = {};
+    const db = {
+      close() {},
+      transaction() {
+        const tx = { objectStore: () => ({
+          get(id) { const get = { result: keys.get(id) }; queueMicrotask(() => { get.onsuccess(); tx.oncomplete(); }); return get; },
+          add(value, id) { keys.set(id, value); },
+        }) };
+        return tx;
+      },
+    };
+    queueMicrotask(() => { request.result = db; request.onsuccess(); });
+    return request;
+  },
+};
+
 // A small DOM adapter for regression tests. Actual browser UAT is separate.
 function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
   const html = fs.readFileSync(path.join(root, filename), 'utf8');
@@ -81,7 +101,7 @@ function openPage(filename, hash = '', savedProfiles = [], runScripts = true) {
   vm.runInContext(fs.readFileSync(phoneBundle, 'utf8'), context);
   // Business-logic tests use the DOM adapter; React composition is exercised
   // by the UI suite and production-build browser UAT.
-  const entries = filename === 'index.html' ? ['contact.js', 'qr.js', 'app.js'] : ['contact.js', 'recipient.js'];
+  const entries = filename === 'index.html' ? ['contact.js', 'qr.js', 'capacity.js', 'app.js'] : ['contact.js', 'recipient.js'];
   for (const entry of runScripts ? entries : []) {
     const source = fs.readFileSync(path.join(root, entry), 'utf8').replace(/^export \{\};?\s*$/gm, '');
     vm.runInContext(source, context, {

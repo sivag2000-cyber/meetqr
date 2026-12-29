@@ -10,6 +10,9 @@ type Record = {
   host: HTMLSpanElement;
   element?: Control;
   label: string;
+  // Shown instead of label on a phone. Screen readers always get the label.
+  short?: string;
+  small?: boolean;
   style: Style;
   attrs: { id?: string; title?: string; 'aria-label'?: string; hidden?: boolean };
   type: 'button' | 'submit' | 'reset';
@@ -22,7 +25,7 @@ const records = new Set<Record>();
 const byElement = new WeakMap<Control, Record>();
 
 function render(record: Record) {
-  const classes = `btn meetqr-button meetqr-button-${record.style}`;
+  const classes = `btn meetqr-button meetqr-button-${record.style}${record.small ? ' meetqr-button-small' : ''}`;
   const variant = record.style === 'primary' ? 'default' : record.style === 'ghost' ? 'ghost' : 'outline';
   const common = {
     ...record.attrs, className: classes, variant,
@@ -30,8 +33,9 @@ function render(record: Record) {
   flushSync(() => record.root.render(record.link ? (
     <Button {...common} asChild><a {...record.link}>{record.label}</a></Button>
   ) : (
-    <Button {...common} type={record.type} disabled={record.disabled} onClick={record.onClick}>
-      {record.label}
+    <Button {...common} type={record.type} disabled={record.disabled} onClick={record.onClick}
+      aria-label={record.short ? record.label : record.attrs['aria-label']}>
+      {record.short ? <><span className="label-long">{record.label}</span><span className="label-short">{record.short}</span></> : record.label}
     </Button>
   )));
   record.element = record.host.querySelector<Control>('button, a')!;
@@ -45,6 +49,7 @@ function mount(original: Control, style: Style, onClick?: () => void) {
   const button = original instanceof HTMLButtonElement;
   const record: Record = {
     root: createRoot(host), host, label: original.textContent || '', style,
+    short: original.dataset.short, small: original.classList.contains('btn-small'),
     attrs: {
       id: original.id || undefined, title: original.title || undefined,
       'aria-label': original.getAttribute('aria-label') || undefined,

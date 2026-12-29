@@ -13,8 +13,8 @@ const fonts = { 400: font(400), 600: font(600), 800: font(800) };
 const person = { vName: 'Aarav Sharma', vRole: 'Product Designer', vOrg: 'Example Studio', vPhone: '+91 98765 43210', vTel: '+919876543210', vEmail: 'aarav@example.com', vWa: true };
 const pass = { iOrg: 'Example Studio', iName: 'Aarav Sharma', iRole: 'Product Designer', iNo: 'ES-0042', iValid: '31 Mar 2028', iKind: 'staff' };
 const images = {
-  'visiting-card': { ...person, kind: 'visit', vStyle: 'clean', color: 'orange' },
-  'id-card': { ...pass, kind: 'id', iStyle: 'landscape', color: 'maroon' },
+  'visiting-card': { ...person, kind: 'visit', vStyle: 'clean', color: 'green' },
+  'id-card': { ...pass, kind: 'id', iStyle: 'landscape', color: 'green' },
 };
 const folder = new URL('../public/cards/', import.meta.url);
 mkdirSync(folder, { recursive: true });

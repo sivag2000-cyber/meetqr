@@ -34,6 +34,7 @@
     savedList: document.getElementById('saved-list'),
     previewPanel: document.getElementById('preview-panel'),
     printHint: document.getElementById('print-hint'),
+    meter: document.getElementById('meter'),
     qrFrame: document.getElementById('qr-frame'),
     qrCanvas: document.getElementById('qr-canvas'),
     statusBadge: document.getElementById('status-badge'),
@@ -79,6 +80,8 @@
   };
 
   let currentPayload = '';
+  // The details are fine, but the chosen format can't hold them. They can be saved.
+  let tooLong = false;
   let previewRevision = 0;
   let currentVCard = '';
   // The signed card on screen: { uid, link }. It stays after a save.
@@ -225,12 +228,22 @@
     els.btnVisitingCard.hidden = !enabled || !currentVCard;
   }
 
+  // Hides the previous code, so it can't pass for these details.
+  function showTooLong() {
+    clearPreview();
+    tooLong = true;
+    showMeter({ level: 4, state: 'Too long to make a code', note: 'Shorten the details or choose another format. You can still save the contact.' });
+    els.statusBadge.textContent = 'Error';
+    document.getElementById('qr-placeholder').textContent =
+      'These details are too long for one QR code, so there is nothing to download, copy or print. Shorten them or choose another format. You can still save the contact.';
+  }
+
   function clearPreview() {
     els.qrFrame.classList.remove('has-qr');
     els.statusBadge.textContent = 'Incomplete';
     els.statusBadge.classList.remove('active');
     els.payloadPreview.textContent = '—';
-    els.printHint.hidden = true;
+    els.meter.hidden = els.printHint.hidden = true;
     currentPayload = '';
     currentVCard = '';
     setExportEnabled(false);
@@ -250,7 +263,7 @@
     els.customUrl.required = active;
     document.getElementById('custom-preview').hidden = !active;
     document.getElementById('form-heading').textContent = active ? 'Link details' : 'Contact Details';
-    document.getElementById('preview-heading').textContent = active ? 'Link QR' : 'Shareable Meeting QR';
+    document.getElementById('preview-heading').textContent = active ? 'Link QR code' : 'Your QR code';
     if (!active) {
       els.customUrl.value = '';
       els.customError.textContent = '';
@@ -310,11 +323,10 @@
 
   function updatePreview(showErrors, generate = false) {
     const revision = ++previewRevision;
+    tooLong = false;
     const format = currentFormat();
     const signed = format === 'signed';
-    const code = document.getElementById('badge-code');
-    code.hidden = true;
-    code.textContent = '';
+    showComparisonCode('');
     document.getElementById('new-code-note').hidden = true;
     currentSigned = null;
     document.getElementById('signing-note').hidden = !signed;
@@ -365,14 +377,31 @@
     els.previewPanel.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
 
-  // Keep each square at 0.4 mm or more, and the whole code at 2 cm or more.
+  // Worked out for this code: each square at 0.4 mm or more, and the whole code
+  // at 2 cm or more. No page states a fixed size.
   function showPrintHint(qrSize) {
     const modules = qrSize + QR_MARGIN * 2;
     const minCm = Math.max(2, Math.ceil(modules * 0.04 * 2) / 2);
     const pixels = Math.ceil(PNG_MIN_SIZE / modules) * modules;
     const maxCm = Math.floor(pixels / 300 * 2.54);
-    els.printHint.textContent = `Print this code at least ${minCm} cm wide. The PNG stays sharp up to ${maxCm} cm; use the SVG for anything larger.`;
+    els.printHint.textContent = `Print this code at least ${minCm} cm wide, and scan a test print first. The PNG stays sharp up to ${maxCm} cm; use the SVG for anything larger.`;
     els.printHint.hidden = false;
+  }
+
+  // Whether the visiting card button opens the Big QR code layout.
+  let bigCode = false;
+
+  // No letter counts: one Tamil letter can take several characters and many bytes.
+  function showMeter({ level, state, note }) {
+    [1, 2, 3, 4].forEach(n => els.meter.classList[n === level ? 'add' : 'remove'](`level-${n}`));
+    document.getElementById('meter-state').textContent = state;
+    document.getElementById('meter-note').textContent = note;
+    els.meter.hidden = false;
+    // Promise a bigger code only when the card's own code prints well at that size.
+    bigCode = level === 3 && Boolean(currentVCard) &&
+      window.MeetQRCapacity.fitsBigCode(validateForm(false, currentFormat()).data);
+    els.btnVisitingCard.textContent = bigCode
+      ? 'Put it on a card with a bigger code' : 'Put these details on a visiting card';
   }
 
   // Ends editing of a saved contact. The details and the card stay on screen,
@@ -394,8 +423,8 @@
     currentSigned = null;
     els.cardUidPill.textContent = 'ID: —';
     clearPreview();
-    ['badge-code', 'new-code-note'].forEach(id => { document.getElementById(id).hidden = true; });
-    document.getElementById('badge-code').textContent = '';
+    showComparisonCode('');
+    document.getElementById('new-code-note').hidden = true;
     document.getElementById('qr-placeholder').textContent = message;
   }
 
@@ -419,12 +448,17 @@
     return { link, ...await checkSignedLink(data, link) };
   }
 
-  function showSignedCard(data, link, code) {
-    if (!renderPreview(window.MeetQRContact.buildVCard(data), link, true)) return false;
-    currentSigned = { uid: data.uid, link };
+  // Only a signed card has a comparison code. It is not the QR ID.
+  function showComparisonCode(code) {
     const codeEl = document.getElementById('badge-code');
-    codeEl.textContent = 'Comparison code · ' + code;
-    codeEl.hidden = false;
+    codeEl.textContent = code;
+    codeEl.hidden = document.getElementById('comparison').hidden = !code;
+  }
+
+  function showSignedCard(data, link, code) {
+    if (!renderPreview(window.MeetQRContact.buildVCard(data), link)) return false;
+    currentSigned = { uid: data.uid, link };
+    showComparisonCode(code);
     return true;
   }
 
@@ -463,19 +497,29 @@
       }
     } catch {
       if (revision !== previewRevision) return;
+      // signing.js refuses very long details. A signed card holds all of these and
+      // more, so when they don't fit alone, length is the reason.
+      if (!window.MeetQRCapacity.fits(Object.keys(window.MeetQRContact.DETAILS).map(key => typeof data[key] === 'string' ? data[key] : '').join(''))) {
+        showTooLong();
+        return;
+      }
       els.statusBadge.textContent = 'Signing failed';
       document.getElementById('qr-placeholder').textContent =
-        'Couldn’t sign this card. Check browser storage and HTTPS, shorten long fields or choose offline vCard.';
+        'Couldn’t sign this card. Check browser storage and HTTPS, or choose the offline contact.';
     }
   }
 
-  function renderPreview(vcard, payload, signed = false) {
+  function renderPreview(vcard, payload) {
+    if (!window.MeetQRCapacity.fits(payload)) {
+      showTooLong();
+      return false;
+    }
     currentVCard = vcard;
     currentPayload = payload;
 
     try {
       const qr = window.MeetQR.renderToCanvas(els.qrCanvas, currentPayload, {
-        size: signed ? 720 : 340,
+        size: 720,
         margin: QR_MARGIN,
         darkColor: '#000000',
         lightColor: '#ffffff',
@@ -484,18 +528,19 @@
       els.statusBadge.textContent = 'QR Ready';
       els.statusBadge.classList.add('active');
       els.payloadPreview.textContent = currentPayload;
+      showMeter(window.MeetQRCapacity.density(qr.size));
       showPrintHint(qr.size);
       setExportEnabled(true);
       return true;
     } catch (err) {
       currentPayload = '';
       currentVCard = '';
-      document.getElementById('qr-placeholder').textContent = 'Couldn’t generate this QR. Shorten the details or choose another format.';
+      document.getElementById('qr-placeholder').textContent = 'Couldn’t make this QR code. Reload the page and try again.';
       els.qrFrame.classList.remove('has-qr');
       els.statusBadge.textContent = 'Error';
       els.statusBadge.classList.remove('active');
       els.payloadPreview.textContent = err.message;
-      els.printHint.hidden = true;
+      els.meter.hidden = els.printHint.hidden = true;
       setExportEnabled(false);
       return false;
     }
@@ -844,14 +889,14 @@
   els.btnVisitingCard.addEventListener('click', () => {
     const { data } = validateForm(false, currentFormat());
     try {
-      sessionStorage.setItem('meetqr_card_details', JSON.stringify(data));
+      sessionStorage.setItem('meetqr_card_details', JSON.stringify(bigCode ? { ...data, layout: 'code' } : data));
     } catch { /* The card page opens empty instead. */ }
     window.location.href = '/visiting-card.html';
   });
 
   els.btnSample.addEventListener('click', () => {
     if (linkMode) {
-      els.customUrl.value = 'https://www.arclo.in/links';
+      els.customUrl.value = 'https://www.example.com/links';
       updatePreview(true);
       return;
     }
@@ -866,7 +911,7 @@
     els.company.value = 'Example Studio';
     els.title.value = 'Product Designer';
     els.website.value = 'https://www.example.com';
-    els.linkedin.value = 'https://www.linkedin.com/in/aarav-sharma';
+    els.linkedin.value = 'https://www.linkedin.com/in/example-aarav-sharma';
     openedUid = '';
     showEditing('');
     els.uid.value = generateUniqueId();
@@ -971,10 +1016,14 @@
     if (!writeSavedProfiles(profiles)) return;
     closeContact();
     renderSavedProfiles();
-    showToast(signedLink && !contact.signedLink
-      ? `Updated ${data.name}. The old signed link was removed because it holds other details. Copies already shared still open.`
-      : second ? `Saved a second card for ${data.name}. Both are marked as possible duplicates.`
-        : `${updating ? 'Updated' : 'Saved'} ${data.name} in this browser`);
+    const who = data.name.length > 40 ? 'this contact' : data.name;
+    const problem = window.MeetQRCapacity.lengthProblem(contact);
+    const length = problem ? ' The details are too long, so the contact is marked in the list.'
+      : tooLong ? ' The details are too long for this format, but an offline contact code still fits.' : '';
+    showToast((signedLink && !contact.signedLink
+      ? `Updated ${who}. The old signed link was removed because it holds other details. Copies already shared still open.`
+      : second ? `Saved a second card for ${who}. Both are marked as possible duplicates.`
+        : `${updating ? 'Updated' : 'Saved'} ${who} in this browser${length && '.'}`) + length);
   }
   els.btnSaveProfile.addEventListener('click', () => saveContact());
   els.btnSamePersonCancel.addEventListener('click', () => els.samePersonDialog.close());
@@ -1006,7 +1055,7 @@
 
   els.btnDlSvg.addEventListener('click', () => {
     if (!currentPayload) return;
-    const svg = window.MeetQR.renderToSVG(currentPayload, { margin: QR_MARGIN });
+    const svg = window.MeetQR.renderToSVG(currentPayload, { margin: QR_MARGIN, darkColor: '#000000' });
     const filename = linkMode ? 'link-qr.svg' : `${safeSlug(els.name.value)}-qr.svg`;
     downloadFile(filename, svg, 'image/svg+xml;charset=utf-8');
   });

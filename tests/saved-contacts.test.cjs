@@ -7,26 +7,6 @@ const load = async () => ({ ...await import('../backup.js'), ...await import('..
 const KEY = 'meetqr_saved_profiles_v1';
 const rows = page => JSON.parse(page.storage.get(KEY));
 
-// Enough of IndexedDB for signing.js to store its keys.
-const keys = new Map();
-globalThis.indexedDB = {
-  open() {
-    const request = {};
-    const db = {
-      close() {},
-      transaction() {
-        const tx = { objectStore: () => ({
-          get(id) { const get = { result: keys.get(id) }; queueMicrotask(() => { get.onsuccess(); tx.oncomplete(); }); return get; },
-          add(value, id) { keys.set(id, value); },
-        }) };
-        return tx;
-      },
-    };
-    queueMicrotask(() => { request.result = db; request.onsuccess(); });
-    return request;
-  },
-};
-
 const contact = (extra = {}) => ({
   uid: 'MEET-TEST-0001', name: 'Asha', country: 'IN', mobile: '+919876543210', whatsappLink: true, whatsapp: '',
   email: '', company: '', title: '', website: '', linkedin: '', ...extra,

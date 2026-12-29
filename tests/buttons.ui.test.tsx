@@ -60,3 +60,11 @@ describe('shadcn React buttons', () => {
     expect(container.querySelector('button')).toBeNull();
   });
 });
+
+it('keeps the full label for screen readers when a short one is shown on phones', () => {
+  document.body.innerHTML = '<button id="svg" class="btn btn-secondary btn-small" data-short="SVG">Download SVG</button>';
+  mountButtons(document.body);
+  const button = document.getElementById('svg')!;
+  expect(button.getAttribute('aria-label')).toBe('Download SVG');
+  expect(button.querySelector('.label-short')!.textContent).toBe('SVG');
+});
