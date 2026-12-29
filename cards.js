@@ -226,8 +226,8 @@
       front.text(s.vLine, 17, 48.2, 2.7, 400, col.on, { max: 64 });
       full(back, col);
       back.rect(4, 6.5, 41, 41, WHITE);
-      back.qr(s, 4.5, 7, 40) && back.lines('Scan to save my number', 49, 14, 4.5, 800, col.on, { max: 32.6, n: 2, lh: 1.15 });
-      contactRows(back, s, 49, 29.5, 32.6, col.on, 4.3);
+      back.qr(s, 4.5, 7, 40) && back.text('Scan to save', 49, 14, 4.5, 800, col.on, { max: 32.6 });
+      contactRows(back, s, 49, 24.3, 32.6, col.on, 4.3);
     },
   };
 
