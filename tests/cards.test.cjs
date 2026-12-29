@@ -72,10 +72,21 @@ function bounds(ops) {
   const [xs, ys] = [0, 1].map(axis => at.filter((_, i) => i % 2 === axis));
   return { x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
 }
+// Details as wide as each layout takes without a warning, so the text reaches its limits.
+const widest = (key, vStyle) => {
+  let best = visiting;
+  for (let n = 1; n <= 80; n++) {
+    const next = { ...visiting, [key]: key === 'vEmail' ? `${'m'.repeat(n)}@example.com` : 'M'.repeat(n) };
+    if (Cards.build({ ...next, vStyle }, fonts).warnings.length) break;
+    best = next;
+  }
+  return best;
+};
 const wideLogo = { src: 'data:image/png;base64,', w: 300, h: 100 };
 
-test('a visiting card is 85.6 × 54 mm and keeps its logo and code 4 mm inside the cut edge', () => {
-  for (const vStyle of ['bold', 'clean', 'code']) for (const logo of [null, wideLogo]) for (const details of [visiting, dummy]) {
+test('a visiting card is 85.6 × 54 mm and keeps its text, logo and code 4.5 mm inside the cut edge', () => {
+  for (const vStyle of ['bold', 'clean', 'code']) for (const logo of [null, wideLogo]) for (const details of [visiting, dummy,
+    ...['vName', 'vRole', 'vOrg', 'vLine', 'vEmail', 'vAddr'].map(key => widest(key, vStyle))]) {
     const card = Cards.build({ ...details, vStyle, logo }, fonts);
     assert.deepEqual([card.w, card.h], [85.6, 54]);
     assert.deepEqual(card.warnings, []);
@@ -83,7 +94,7 @@ test('a visiting card is 85.6 × 54 mm and keeps its logo and code 4 mm inside t
       const box = bounds([op]);
       // Only colour that runs off the card may cross the safe line, and it must fill the whole bleed.
       if (box.x1 >= 0 && box.y1 >= 0 && box.x2 <= card.w && box.y2 <= card.h) {
-        assert.ok(box.x1 >= 3.99 && box.y1 >= 3.99 && box.x2 <= card.w - 3.99 && box.y2 <= card.h - 3.99, `${vStyle} ${side} ${JSON.stringify(box)}`);
+        assert.ok(box.x1 >= 4.49 && box.y1 >= 4.49 && box.x2 <= card.w - 4.49 && box.y2 <= card.h - 4.49, `${vStyle} ${side} ${JSON.stringify(box)}`);
       } else {
         assert.ok(Math.abs(box.x2 - card.w - Cards.BLEED) < 0.001 && Math.abs(box.y2 - card.h - Cards.BLEED) < 0.001, `${vStyle} ${side} bleed`);
       }
@@ -146,6 +157,17 @@ test('PDFs have the finished size, bleed and sheet count a print shop expects', 
   }
   const count = details => Cards.sheet(Cards.build(details, fonts)).n;
   assert.deepEqual([count(all[0]), count(all[3]), count(all[4])], [8, 9, 8]);
+});
+
+test('the backs on the A4 sheet land behind the fronts when it flips on the long edge', () => {
+  for (const details of all) {
+    const card = Cards.build(details, fonts);
+    const { x, y, gap, cols, rows } = Cards.sheet(card);
+    const lefts = Array.from({ length: cols }, (_, c) => x + c * (card.w + gap));
+    const mirrored = lefts.map(left => 210 - left - card.w).reverse();
+    lefts.forEach((left, c) => assert.ok(Math.abs(left - mirrored[c]) < 0.001));
+    assert.ok(x - Cards.BLEED >= 0 && y - Cards.BLEED >= 0 && y + rows * card.h + (rows - 1) * gap + Cards.BLEED <= 297);
+  }
 });
 
 // The longest details each form accepts.

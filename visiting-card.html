@@ -83,10 +83,11 @@
       <section class="panel" aria-labelledby="print-heading">
         <h2 id="print-heading">Get it printed</h2>
         <ul id="problems" role="status"></ul>
-        <button type="button" class="action action-primary" id="save-shop" disabled>Save the print shop PDF</button>
+        <p class="print-note" id="shop-print">Print at 100 percent, landscape, on A4.</p>
+        <button type="button" class="action action-primary" id="save-shop" aria-describedby="shop-print" disabled>Save the print shop PDF</button>
         <p class="field-hint" id="shop-note"></p>
-        <p class="field-hint">Printing it yourself? Print at 100 percent, landscape, on A4.</p>
-        <button type="button" class="action" id="save-sheet" disabled>Save the A4 sheet PDF</button>
+        <p class="print-note" id="sheet-print">Print at 100 percent, portrait, on A4, and flip on the long edge for double-sided.</p>
+        <button type="button" class="action" id="save-sheet" aria-describedby="sheet-print" disabled>Save the A4 sheet PDF</button>
         <p class="field-hint" id="sheet-note"></p>
         <p id="save-status" role="status"></p>
         <h3>What to tell the shop</h3>

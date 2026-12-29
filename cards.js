@@ -189,17 +189,17 @@
       front.centred(() => {
         const mid = front.w / 2;
         front.logo(s, s.brand, mid - 7, 0, 14, col, col.on);
-        front.text(s.brand, mid, 23, 7, 800, col.on, { max: 77, min: 3.6, align: 'c' });
-        front.text(s.vLine, mid, 29, 3.3, 400, col.on, { max: 77, align: 'c' });
+        front.text(s.brand, mid, 23, 7, 800, col.on, { max: 76, min: 3.6, align: 'c' });
+        front.text(s.vLine, mid, 29, 3.3, 400, col.on, { max: 76, align: 'c' });
       });
-      const m = 40;
+      const m = 39.5;
       back.centred(() => {
         back.text(s.vName, 5, 0, 5, 800, INK, { max: m, min: 3 });
         back.text(s.vRole, 5, 5, 3, 600, GREY, { max: m });
         contactRows(back, s, 5, s.vRole ? 15 : 10, m, INK);
       }, 'y');
-      back.rect(47.6, -BLEED, 38 + BLEED, back.h + 2 * BLEED, col);
-      back.qr(s, 51.6, 9.4, 30) && back.text('Scan to save', 66.6, 44.6, 2.9, 600, col.on, { align: 'c' });
+      back.rect(46.6, -BLEED, 39 + BLEED, back.h + 2 * BLEED, col);
+      back.qr(s, 51.1, 9.4, 30) && back.text('Scan to save', 66.1, 44.6, 2.9, 600, col.on, { align: 'c' });
     },
     // White front with the name and code together; colour on the back.
     clean(front, back, s, col) {
@@ -208,13 +208,13 @@
       front.text(s.vName, 5, 26, 5, 800, INK, { max: 43, min: 3 });
       front.text(s.vRole, 5, 30.5, 2.9, 400, GREY, { max: 43 });
       for (const [i, t] of [s.vPhone, s.vEmail].filter((v) => v && v.trim()).entries()) front.text(t, 5, 42 + i * 4.4, 2.75, 400, INK, { max: 43 });
-      front.qr(s, 49.6, 11, 32);
+      front.qr(s, 49.1, 11, 32);
       full(back, col);
       const mid = back.w / 2;
-      back.text(s.brand, mid, 21.5, 6.4, 800, col.on, { max: 77, min: 3.4, align: 'c' });
-      back.text(s.vLine, mid, 27.5, 3.1, 400, col.on, { max: 77, align: 'c' });
-      back.text(s.vAddr, mid, 42, 2.7, 400, col.on, { max: 77, align: 'c' });
-      back.text(s.vWeb, mid, 46.5, 2.7, 600, col.on, { max: 77, align: 'c' });
+      back.text(s.brand, mid, 21.5, 6.4, 800, col.on, { max: 76, min: 3.4, align: 'c' });
+      back.text(s.vLine, mid, 27.5, 3.1, 400, col.on, { max: 76, align: 'c' });
+      back.text(s.vAddr, mid, 42, 2.7, 400, col.on, { max: 76, align: 'c' });
+      back.text(s.vWeb, mid, 46.5, 2.7, 600, col.on, { max: 76, align: 'c' });
     },
     // The biggest code: for stalls, counters and drivers.
     code(front, back, s, col) {
@@ -225,9 +225,9 @@
       front.text(s.brand, 17, s.vLine ? 43.9 : 45.8, 3.6, 800, col.on, { max: 64 });
       front.text(s.vLine, 17, 48.2, 2.7, 400, col.on, { max: 64 });
       full(back, col);
-      back.rect(4, 6.5, 41, 41, WHITE);
-      back.qr(s, 4.5, 7, 40) && back.text('Scan to save', 49, 14, 4.5, 800, col.on, { max: 32.6 });
-      contactRows(back, s, 49, 24.3, 32.6, col.on, 4.3);
+      back.rect(4.5, 6.5, 41, 41, WHITE);
+      back.qr(s, 5, 7, 40) && back.text('Scan to save', 49, 14, 4.5, 800, col.on, { max: 32 });
+      contactRows(back, s, 49, 24.3, 32, col.on, 4.3);
     },
   };
 

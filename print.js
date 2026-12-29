@@ -117,7 +117,7 @@ function draw() {
     return item;
   }));
   $('save-shop').disabled = $('save-sheet').disabled = saving || blocking.length > 0;
-  $('sheet-note').textContent = `${Cards.sheet(card).n} cards on one page with cutting marks, for a shop with an ordinary colour printer. Print both sides at 100% size and flip on the long edge.`;
+  $('sheet-note').textContent = `${Cards.sheet(card).n} cards on one page with cutting marks, for a shop with an ordinary colour printer.${visit ? '' : ' Print both sides at 100% size and flip on the long edge.'}`;
   $('message').textContent = shopMessage();
   $('whatsapp-message').href = `https://wa.me/?text=${encodeURIComponent(shopMessage())}`;
 }

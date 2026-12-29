@@ -94,7 +94,7 @@ The PNG export is at least 1,200 pixels wide. The meter on the home page (`densi
 `visiting-card.html` and `id-card.html` make two-sided cards and save them as PDFs for a print shop. `cards.js` holds the layouts and needs no page; `print.js` runs the two pages.
 
 - Each card is one list of shapes in millimetres. The preview (SVG) and the PDF both draw from it, so they match.
-- Sizes: visiting card 85.6 × 54 mm (CR80), ID card 54 × 86 mm, each with 3 mm bleed. On visiting cards, text, logo and QR code stay at least 4 mm inside the cut edge. Colours are CMYK, text is outlined, and QR codes are 100% black. Logos and photos stay RGB.
+- Sizes: visiting card 85.6 × 54 mm (CR80), ID card 54 × 86 mm, each with 3 mm bleed. On visiting cards, text, logo and QR code stay at least 4.5 mm inside the cut edge. Colours are CMYK, text is outlined, and QR codes are 100% black. Logos and photos stay RGB.
 - QR squares must be at least 0.4 mm wide, or the page refuses to save and names the fields to shorten. A code that can't be made is explained in its own place on the card.
 - An ID card's QR code carries the office number, not the holder's own. Layouts must not resemble government IDs.
 - Outlined text uses the Figtree files in `fonts/`, which cover English letters only. Other scripts need a shaping engine such as HarfBuzz.
